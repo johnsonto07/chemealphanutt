@@ -1,6 +1,6 @@
 # Lecture Attendance
 
-Compete with your friends on lecture attendance. Next.js (App Router) + Supabase + Vercel.
+Compete with your friends on lecture attendance at https://presence.johnsonto.com. Next.js (App Router) + Supabase + Vercel.
 Installable on phones (Share → Add to Home Screen on iPhone, Install app on Android).
 
 ## Local setup
@@ -28,8 +28,10 @@ Vercel deploys `main` automatically. Environment Variables in the Vercel project
 - Classes: each person adds their own. Lectures are generated for dates that haven't
   started yet, skipping the dates in the `holidays` table. Removing a class deletes only
   future lectures.
-- Check-in: the app opens the camera (no photo library), takes one photo, and uploads it
-  to the private `checkins` bucket. `/api/checkin` hashes it and calls `create_checkin`,
+- Check-in: the app opens the back camera (no photo library). Tapping Take photo captures
+  the back camera, switches to the front camera for a selfie about a second later, and
+  combines them into one JPEG with the selfie in the top-left corner. It's uploaded to the
+  private `checkins` bucket. `/api/checkin` hashes it and calls `create_checkin`,
   which accepts it only between the lecture's start and end by the database clock. The
   phone's location is reduced to near campus yes/no (1.5 km from Sather Tower) and never
   blocks a check-in.
