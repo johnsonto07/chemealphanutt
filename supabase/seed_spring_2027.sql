@@ -10,7 +10,9 @@ delete from public.sessions where starts_at < '2027-01-01';
 
 insert into public.courses (code, name) values
   ('CBE 141', 'Chemical Engineering Thermodynamics'),
-  ('CBE 150A', 'Transport Processes')
+  ('CBE 150A', 'Transport Processes'),
+  ('MATH 54', 'Linear Algebra and Differential Equations'),
+  ('COMPSCI 61A', 'Structure and Interpretation of Computer Programs')
 on conflict (code) do nothing;
 
 -- Arguments: course, ISO weekdays (1 = Mon ... 7 = Sun), start, end (Berkeley time),
@@ -23,9 +25,17 @@ select public.generate_sessions('CBE 150A', array[1,3,5], '09:00', '10:00',
   '2027-01-19', '2027-04-30',
   array['2027-02-15', '2027-03-22', '2027-03-23', '2027-03-24', '2027-03-25', '2027-03-26']::date[]);
 
+select public.generate_sessions('MATH 54', array[1,3,5], '11:00', '12:00',
+  '2027-01-19', '2027-04-30',
+  array['2027-02-15', '2027-03-22', '2027-03-23', '2027-03-24', '2027-03-25', '2027-03-26']::date[]);
+
+select public.generate_sessions('COMPSCI 61A', array[1,3,5], '13:00', '14:00',
+  '2027-01-19', '2027-04-30',
+  array['2027-02-15', '2027-03-22', '2027-03-23', '2027-03-24', '2027-03-25', '2027-03-26']::date[]);
+
 -- Who takes what.
 insert into public.enrollments (email, course_id)
-select 'johnson07@berkeley.edu', id from public.courses where code in ('CBE 141', 'CBE 150A')
+select 'johnson07@berkeley.edu', id from public.courses where code in ('CBE 141', 'CBE 150A', 'MATH 54', 'COMPSCI 61A')
 on conflict do nothing;
 
 -- To add Lana or Genevieve later: add any new courses to the courses insert,
