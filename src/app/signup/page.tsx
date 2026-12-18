@@ -44,7 +44,9 @@ export default function SignupPage() {
       return setError(
         error.message === "Database error saving new user"
           ? "That username was just taken. Try another."
-          : error.message,
+          : error.message === "User already registered"
+            ? "An account with that email already exists. Try logging in."
+            : error.message,
       );
     }
     if (!data.session) {
