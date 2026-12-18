@@ -1,0 +1,120 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { safeNext } from "@/lib/next";
+
+// Every action sends the person back to a page, with ?error= when the
+// database refused, so forms work without any client-side code.
+function back(path: string, error?: string, ok?: string): never {
+  const url = new URL(safeNext(path), "http://x");
+  url.searchParams.delete("error");
+  url.searchParams.delete("ok");
+  if (error) url.searchParams.set("error", error);
+  if (ok) url.searchParams.set("ok", ok);
+  redirect(url.pathname + url.search);
+}
+
+function str(form: FormData, key: string) {
+  const v = form.get(key);
+  return typeof v === "string" ? v.trim() : "";
+}
+
+async function rpc(fn: string, args: Record<string, unknown>) {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc(fn, args);
+  return { data, error: error?.message };
+}
+
+// Classes
+
+export async function addClass(form: FormData) {
+  const weekdays = form.getAll("weekdays").map(Number).filter((n) => n >= 1 && n <= 7);
+  const { error } = await rpc("add_class", {
+    p_code: str(form, "code"),
+    p_weekdays: weekdays,
+    p_start: str(form, "start") || null,
+    p_end: str(form, "end") || null,
+    p_first_day: str(form, "first_day") || null,
+    p_last_day: str(form, "last_day") || null,
+  });
+  revalidatePath("/", "layout");
+  back("/classes", error, error ? undefined : "Class added.");
+}
+
+export async function removeClass(form: FormData) {
+  const { error } = await rpc("remove_class", { p_class: str(form, "class_id") });
+  revalidatePath("/", "layout");
+  back("/classes", error, error ? undefined : "Class removed. Its past lectures still count.");
+}
+
+// Lectures
+
+export async function cancelLecture(form: FormData) {
+  const { error } = await rpc("cancel_lecture", {
+    p_lecture: str(form, "lecture_id"),
+    p_reason: str(form, "reason"),
+  });
+  revalidatePath("/", "layout");
+  back(str(form, "back"), error, error ? undefined : "Marked cancelled.");
+}
+
+export async function undoCancel(form: FormData) {
+  const { error } = await rpc("undo_cancel", { p_lecture: str(form, "lecture_id") });
+  revalidatePath("/", "layout");
+  back(str(form, "back"), error, error ? undefined : "Cancellation undone.");
+}
+
+// Check-ins
+
+export async function rejectCheckin(form: FormData) {
+  const id = str(form, "checkin_id");
+  const { error } = await rpc("reject_checkin", { p_checkin: id, p_reason: str(form, "reason") });
+  revalidatePath("/", "layout");
+  back(`/checkins/${id}`, error, error ? undefined : "Check-in rejected.");
+}
+
+// Groups
+
+export async function createGroup(form: FormData) {
+  const { data, error } = await rpc("create_group", {
+    p_name: str(form, "name"),
+    p_starts_on: str(form, "starts_on") || null,
+    p_ends_on: str(form, "ends_on") || null,
+  });
+  if (error) back("/groups", error);
+  revalidatePath("/", "layout");
+  redirect(`/groups/${data}`);
+}
+
+export async function joinGroup(form: FormData) {
+  // Accept a bare code or a whole invite link.
+  const raw = str(form, "code");
+  const code = raw.split("/").filter(Boolean).pop() ?? "";
+  const { data, error } = await rpc("join_group", { p_code: code });
+  if (error) back(str(form, "back") || "/groups", error);
+  revalidatePath("/", "layout");
+  redirect(`/groups/${data}`);
+}
+
+export async function leaveGroup(form: FormData) {
+  const { error } = await rpc("leave_group", { p_group: str(form, "group_id") });
+  if (error) back(`/groups/${str(form, "group_id")}`, error);
+  revalidatePath("/", "layout");
+  back("/groups", undefined, "You left the group.");
+}
+
+export async function removeMember(form: FormData) {
+  const gid = str(form, "group_id");
+  const { error } = await rpc("remove_member", { p_group: gid, p_user: str(form, "user_id") });
+  revalidatePath("/", "layout");
+  back(`/groups/${gid}`, error, error ? undefined : "Removed.");
+}
+
+export async function resetInvite(form: FormData) {
+  const gid = str(form, "group_id");
+  const { error } = await rpc("reset_invite", { p_group: gid });
+  revalidatePath("/", "layout");
+  back(`/groups/${gid}`, error, error ? undefined : "New invite link made. The old one no longer works.");
+}

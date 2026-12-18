@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { safeNext } from "@/lib/next";
 import { createClient } from "@/lib/supabase/client";
 import { input, primaryButton } from "@/components/ui";
 
@@ -11,6 +12,9 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  // Carries ?next= between login and sign-up, e.g. from an invite link.
+  const [qs, setQs] = useState("");
+  useEffect(() => setQs(window.location.search), []);
   const [error, setError] = useState<string | null>(null);
 
   async function onSubmit(e: React.FormEvent) {
@@ -25,7 +29,7 @@ export default function LoginPage() {
         error.message === "Invalid login credentials" ? "Wrong email or password." : error.message,
       );
     }
-    router.push("/");
+    router.push(safeNext(new URLSearchParams(window.location.search).get("next")));
     router.refresh();
   }
 
@@ -59,7 +63,7 @@ export default function LoginPage() {
       </button>
       {error && <p className="text-sm text-red-600">{error}</p>}
       <div className="flex justify-between text-sm">
-        <Link href="/signup" className="underline">
+        <Link href={`/signup${qs}`} className="underline">
           Create account
         </Link>
         <Link href="/forgot-password" className="underline">

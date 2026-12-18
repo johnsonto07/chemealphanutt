@@ -3,14 +3,18 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-// More tabs (Check in, Groups) arrive in later phases.
-const TABS = [{ href: "/", label: "Home" }];
+const TABS = [
+  { href: "/", label: "Home" },
+  { href: "/checkin", label: "Check in" },
+  { href: "/groups", label: "Groups" },
+  { href: "/classes", label: "Classes" },
+];
 
 export default function TabBar() {
   const pathname = usePathname();
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 border-t border-neutral-500/30 bg-[var(--background)] pb-[env(safe-area-inset-bottom)]">
+    <nav className="fixed inset-x-0 bottom-0 z-10 border-t border-neutral-500/30 bg-[var(--background)] pb-[env(safe-area-inset-bottom)]">
       <ul className="mx-auto flex max-w-md">
         {TABS.map((t) => {
           const active = t.href === "/" ? pathname === "/" : pathname.startsWith(t.href);

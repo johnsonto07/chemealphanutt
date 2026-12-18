@@ -6,7 +6,8 @@ Installable on phones (Share → Add to Home Screen on iPhone, Install app on An
 ## Local setup
 
 1. `npm install`
-2. Copy `.env.example` to `.env.local` and fill in the Supabase URL and anon key.
+2. Copy `.env.example` to `.env.local` and fill in the Supabase URL, anon key,
+   service role (secret) key, and any random string for `CRON_SECRET`.
 3. Run each file in `supabase/migrations/` in order in the Supabase SQL Editor.
 4. `npm run dev` and open http://localhost:3000
 
@@ -15,8 +16,28 @@ removes it from a database before the new migrations run.
 
 ## Deployment
 
-Vercel deploys `main` automatically. It needs `NEXT_PUBLIC_SUPABASE_URL` and
-`NEXT_PUBLIC_SUPABASE_ANON_KEY` set in the Vercel project's Environment Variables.
+Vercel deploys `main` automatically. Environment Variables in the Vercel project:
+
+- `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+- `SUPABASE_SERVICE_ROLE_KEY`: server only. Used to hash check-in photos and delete old ones.
+- `CRON_SECRET`: Vercel sends it to `/api/cleanup`, which runs daily (`vercel.json`) and
+  deletes check-in photos older than 48 hours.
+
+## How it works
+
+- Classes: each person adds their own. Lectures are generated for dates that haven't
+  started yet, skipping the dates in the `holidays` table. Removing a class deletes only
+  future lectures.
+- Check-in: the app opens the camera (no photo library), takes one photo, and uploads it
+  to the private `checkins` bucket. `/api/checkin` hashes it and calls `create_checkin`,
+  which accepts it only between the lecture's start and end by the database clock. The
+  phone's location is reduced to near campus yes/no (1.5 km from Sather Tower) and never
+  blocks a check-in.
+- Groups: join by invite link. One check-in counts in every group. Anyone sharing a group
+  can see your lectures and check-ins, reject a check-in within 48 hours, and undo a
+  cancellation within 48 hours.
+- Leaderboard (`group_leaderboard`): attended / counted lectures within the group's dates,
+  for this week (Monday start, Berkeley time) and overall.
 
 ## Supabase auth settings
 

@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { safeNext } from "@/lib/next";
 import { createClient } from "@/lib/supabase/client";
 import { USERNAME_PATTERN, USERNAME_RULES } from "@/lib/username";
 import { input, primaryButton } from "@/components/ui";
@@ -13,6 +14,9 @@ export default function SignupPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  // Carries ?next= between login and sign-up, e.g. from an invite link.
+  const [qs, setQs] = useState("");
+  useEffect(() => setQs(window.location.search), []);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -52,7 +56,7 @@ export default function SignupPage() {
     if (!data.session) {
       return setNotice("Check your email to confirm your account, then log in.");
     }
-    router.push("/");
+    router.push(safeNext(new URLSearchParams(window.location.search).get("next")));
     router.refresh();
   }
 
@@ -102,7 +106,7 @@ export default function SignupPage() {
       {notice && <p className="text-sm">{notice}</p>}
       <p className="text-center text-sm">
         Already have an account?{" "}
-        <Link href="/login" className="underline">
+        <Link href={`/login${qs}`} className="underline">
           Log in
         </Link>
       </p>
