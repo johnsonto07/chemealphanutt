@@ -1,41 +1,71 @@
 "use client";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { input, primaryButton } from "@/components/ui";
 
 export default function LoginPage() {
+  const router = useRouter();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function signIn() {
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
     setLoading(true);
     setError(null);
     const supabase = createClient();
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        redirectTo: `${window.location.origin}/auth/callback`,
-        queryParams: { prompt: "select_account" },
-      },
-    });
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     if (error) {
-      setError(error.message);
       setLoading(false);
+      return setError(
+        error.message === "Invalid login credentials" ? "Wrong email or password." : error.message,
+      );
     }
+    router.push("/");
+    router.refresh();
   }
 
   return (
-    <div className="flex flex-col gap-6 pt-24 text-center">
-      <h1 className="text-2xl font-bold">Lecture Attendance</h1>
-      <button
-        onClick={signIn}
-        disabled={loading}
-        className="rounded-lg bg-blue-600 px-4 py-4 text-lg font-semibold text-white disabled:opacity-50"
-      >
-        {loading ? "Redirecting..." : "Sign in with Google"}
+    <form onSubmit={onSubmit} className="flex flex-col gap-4 pt-16">
+      <h1 className="text-center text-2xl font-bold">Lecture Attendance</h1>
+      <label className="flex flex-col gap-1">
+        <span className="text-sm opacity-70">Email</span>
+        <input
+          className={input}
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          autoComplete="email"
+          required
+        />
+      </label>
+      <label className="flex flex-col gap-1">
+        <span className="text-sm opacity-70">Password</span>
+        <input
+          className={input}
+          type="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          autoComplete="current-password"
+          required
+        />
+      </label>
+      <button disabled={loading} className={primaryButton}>
+        {loading ? "Logging in..." : "Log in"}
       </button>
-      <p className="text-sm opacity-70">Use your berkeley.edu account.</p>
       {error && <p className="text-sm text-red-600">{error}</p>}
-    </div>
+      <div className="flex justify-between text-sm">
+        <Link href="/signup" className="underline">
+          Create account
+        </Link>
+        <Link href="/forgot-password" className="underline">
+          Forgot password?
+        </Link>
+      </div>
+    </form>
   );
 }

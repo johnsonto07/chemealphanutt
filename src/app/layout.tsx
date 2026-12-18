@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Lecture Attendance",
-  description: "Attendance challenge for Johnson, Lana, and Genevieve",
+  description: "Compete with your friends on lecture attendance",
   appleWebApp: { capable: true, title: "Attendance", statusBarStyle: "default" },
 };
 
