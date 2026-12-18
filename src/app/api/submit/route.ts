@@ -1,17 +1,12 @@
+import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 const MAX_FILES = 20;
 
-// TODO(Johnson): return the SHA-256 hash of `bytes` as a 64-character hex string.
-// Use Node's built-in crypto module: import { createHash } from "node:crypto"
-// at the top of this file, then createHash("sha256"), .update(bytes), .digest("hex").
-// The same bytes must always give the same string; that is what lets the
-// database's unique constraint catch a reused photo.
 function sha256Hex(bytes: Buffer): string {
-  void bytes;
-  throw new Error("sha256Hex is not written yet");
+  return createHash("sha256").update(bytes).digest("hex");
 }
 
 function fail(message: string, status = 400) {

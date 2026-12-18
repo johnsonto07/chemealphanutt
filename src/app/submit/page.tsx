@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Header from "@/components/Header";
 import { requireMember } from "@/lib/auth";
 import { getMySubmissions, getTodaySessions } from "@/lib/sessions";
 import { formatTime } from "@/lib/time";
@@ -20,9 +20,7 @@ export default async function SubmitPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <Link href="/" className="text-sm underline">
-        ← Back
-      </Link>
+      <Header profile={profile} />
       <h1 className="text-2xl font-bold">Submit notes</h1>
       {open.length === 0 ? (
         <p className="opacity-70">

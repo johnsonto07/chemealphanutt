@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Header from "@/components/Header";
 import { requireMember } from "@/lib/auth";
 import { getMySubmissions, getTodaySessions } from "@/lib/sessions";
 import { formatTime } from "@/lib/time";
@@ -19,12 +20,8 @@ export default async function HomePage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex items-center justify-between">
-        <p>Hi, {profile.display_name}</p>
-        <form action="/auth/signout" method="post">
-          <button className="text-sm underline">Sign out</button>
-        </form>
-      </header>
+      <Header profile={profile} />
+      <p>Hi, {profile.display_name}</p>
 
       <Link
         href="/submit"
