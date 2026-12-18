@@ -21,7 +21,6 @@ export default async function HomePage() {
   return (
     <div className="flex flex-col gap-6">
       <Header profile={profile} />
-      <p>Hi, {profile.display_name}</p>
 
       <Link
         href="/submit"

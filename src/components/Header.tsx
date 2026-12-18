@@ -1,25 +1,16 @@
-import Link from "next/link";
 import type { Profile } from "@/lib/auth";
+import TabBar from "./TabBar";
 
 export default function Header({ profile }: { profile: Profile }) {
   return (
-    <header className="flex items-center justify-between gap-3 text-sm">
-      <nav className="flex gap-4">
-        <Link href="/" className="underline">
-          Home
-        </Link>
-        <Link href="/leaderboard" className="underline">
-          Leaderboard
-        </Link>
-        {profile.is_admin && (
-          <Link href="/admin" className="underline">
-            Admin
-          </Link>
-        )}
-      </nav>
-      <form action="/auth/signout" method="post">
-        <button className="opacity-70 underline">Sign out</button>
-      </form>
-    </header>
+    <>
+      <header className="flex items-center justify-between text-sm">
+        <span className="opacity-70">{profile.display_name}</span>
+        <form action="/auth/signout" method="post">
+          <button className="opacity-70 underline">Sign out</button>
+        </form>
+      </header>
+      <TabBar isAdmin={profile.is_admin} />
+    </>
   );
 }
