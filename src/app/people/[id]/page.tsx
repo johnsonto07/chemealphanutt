@@ -13,14 +13,21 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
 
   const { data: person } = await supabase
     .from("profiles")
-    .select("id, display_name")
+    .select("id, email, display_name")
     .eq("id", id)
     .maybeSingle();
   if (!person) notFound();
 
+  const { data: enrollments } = await supabase
+    .from("enrollments")
+    .select("course_id")
+    .eq("email", person.email);
+  const courseIds = (enrollments ?? []).map((e) => e.course_id as number);
+
   const { data: sessions } = await supabase
     .from("sessions")
     .select("id, starts_at, courses(code)")
+    .in("course_id", courseIds)
     .eq("cancelled", false)
     .lte("starts_at", new Date().toISOString())
     .order("starts_at", { ascending: false })
