@@ -99,15 +99,22 @@ export default async function GroupPage({
 
       <section className={`${card} flex flex-col gap-3`}>
         <h2 className="font-semibold">Invite people</h2>
+        <div className="flex items-baseline justify-between">
+          <span className="text-sm opacity-70">Group code</span>
+          <span className="font-mono text-3xl font-bold tracking-[0.3em]">{group.invite_code}</span>
+        </div>
+        <p className="text-xs opacity-60">
+          Friends can type this code on the Groups tab, or open the link.
+        </p>
         <InviteLink url={inviteUrl} groupName={group.name} />
         {isOwner && (
           <form action={resetInvite}>
             <input type="hidden" name="group_id" value={id} />
             <ConfirmButton
-              message="Make a new invite link? The current link will stop working."
+              message="Make a new code? The current code and link will stop working."
               className="text-sm underline opacity-70"
             >
-              Reset invite link
+              Reset code
             </ConfirmButton>
           </form>
         )}

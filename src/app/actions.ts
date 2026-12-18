@@ -116,5 +116,5 @@ export async function resetInvite(form: FormData) {
   const gid = str(form, "group_id");
   const { error } = await rpc("reset_invite", { p_group: gid });
   revalidatePath("/", "layout");
-  back(`/groups/${gid}`, error, error ? undefined : "New invite link made. The old one no longer works.");
+  back(`/groups/${gid}`, error, error ? undefined : "New code made. The old code and link no longer work.");
 }

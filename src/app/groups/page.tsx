@@ -49,7 +49,16 @@ export default async function GroupsPage({
 
       <form action={joinGroup} className={`${card} flex flex-col gap-3`}>
         <h2 className="text-lg font-semibold">Join a group</h2>
-        <input name="code" className={input} placeholder="Invite link or code" required />
+        <input
+          name="code"
+          className={`${input} font-mono uppercase tracking-widest`}
+          placeholder="Code, e.g. K7QM"
+          autoCapitalize="characters"
+          autoComplete="off"
+          autoCorrect="off"
+          spellCheck={false}
+          required
+        />
         <button className={primaryButton}>Join</button>
       </form>
 

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { safeNext } from "@/lib/next";
+import PasswordInput from "@/components/PasswordInput";
 import { createClient } from "@/lib/supabase/client";
 import { input, primaryButton } from "@/components/ui";
 
@@ -49,9 +50,7 @@ export default function LoginPage() {
       </label>
       <label className="flex flex-col gap-1">
         <span className="text-sm opacity-70">Password</span>
-        <input
-          className={input}
-          type="password"
+        <PasswordInput
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           autoComplete="current-password"

@@ -2,8 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import PasswordInput from "@/components/PasswordInput";
 import { createClient } from "@/lib/supabase/client";
-import { input, primaryButton } from "@/components/ui";
+import { primaryButton } from "@/components/ui";
 
 export default function ResetPasswordPage() {
   const router = useRouter();
@@ -32,9 +33,7 @@ export default function ResetPasswordPage() {
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4 pt-16">
       <h1 className="text-center text-2xl font-bold">Choose a new password</h1>
-      <input
-        className={input}
-        type="password"
+      <PasswordInput
         placeholder="New password"
         value={password}
         onChange={(e) => setPassword(e.target.value)}
@@ -42,9 +41,7 @@ export default function ResetPasswordPage() {
         minLength={8}
         required
       />
-      <input
-        className={input}
-        type="password"
+      <PasswordInput
         placeholder="Confirm new password"
         value={confirm}
         onChange={(e) => setConfirm(e.target.value)}

@@ -33,11 +33,18 @@ Vercel deploys `main` automatically. Environment Variables in the Vercel project
   which accepts it only between the lecture's start and end by the database clock. The
   phone's location is reduced to near campus yes/no (1.5 km from Sather Tower) and never
   blocks a check-in.
-- Groups: join by invite link. One check-in counts in every group. Anyone sharing a group
+- Groups: join with the group's 4-character code (letters and numbers, typed on the
+  Groups tab) or its invite link `/join/CODE`. One check-in counts in every group. Anyone sharing a group
   can see your lectures and check-ins, reject a check-in within 48 hours, and undo a
   cancellation within 48 hours.
 - Leaderboard (`group_leaderboard`): attended / counted lectures within the group's dates,
   for this week (Monday start, Berkeley time) and overall.
+
+## Speed
+
+Vercel runs the server code in `pdx1` (Portland), next to the Supabase project in
+`us-west-2` (Oregon). Pages check the login token locally with `getClaims` instead of
+asking Supabase each time.
 
 ## Supabase auth settings
 

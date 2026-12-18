@@ -40,37 +40,60 @@ function checkOnCampus(): Promise<boolean | null> {
   });
 }
 
-type Phase = "starting" | "live" | "preview" | "sending" | "error";
+type Phase = "idle" | "starting" | "live" | "preview" | "sending" | "error";
+
+function cameraErrorMessage(e: unknown) {
+  const name = e instanceof DOMException ? e.name : "";
+  if (name === "NotAllowedError" || name === "SecurityError") {
+    return "Camera access is blocked for this site. iPhone: Settings → Apps → Safari → Camera → Allow, or in Safari tap the aA button → Website Settings → Camera → Allow. Android: tap the icon left of the address in Chrome → Permissions → Camera → Allow. Then try again.";
+  }
+  if (name === "NotFoundError" || name === "OverconstrainedError") return "No camera was found on this device.";
+  if (name === "NotReadableError" || name === "AbortError") {
+    return "The camera is being used by another app. Close other apps using the camera (FaceTime, Instagram, the Camera app) and try again.";
+  }
+  return `Couldn't open the camera (${name || String(e)}).`;
+}
 
 export default function Camera({ lectureId, userId }: { lectureId: string; userId: string }) {
   const router = useRouter();
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const locationRef = useRef<Promise<boolean | null> | null>(null);
-  const [phase, setPhase] = useState<Phase>("starting");
+  const [phase, setPhase] = useState<Phase>("idle");
   const [error, setError] = useState<string | null>(null);
   const [photo, setPhoto] = useState<{ blob: Blob; url: string } | null>(null);
 
   async function start() {
     setError(null);
     setPhase("starting");
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setPhase("error");
+      setError(
+        "This browser can't open the camera. If you opened the link inside another app (Instagram, Messages, Gmail), open it in Safari on iPhone or Chrome on Android instead.",
+      );
+      return;
+    }
     try {
-      if (!navigator.mediaDevices?.getUserMedia) throw new Error("no camera api");
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 } },
-        audio: false,
-      });
+      let stream: MediaStream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" } },
+          audio: false,
+        });
+      } catch (e) {
+        // Some phones refuse the back-camera request but allow a plain one.
+        if (e instanceof DOMException && e.name === "NotAllowedError") throw e;
+        stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      }
       streamRef.current = stream;
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
         await videoRef.current.play().catch(() => {});
       }
       setPhase("live");
-    } catch {
+    } catch (e) {
       setPhase("error");
-      setError(
-        "Couldn't open the camera. Allow camera access for this site in your browser settings, then try again.",
-      );
+      setError(cameraErrorMessage(e));
     }
   }
 
@@ -79,11 +102,9 @@ export default function Camera({ lectureId, userId }: { lectureId: string; userI
     streamRef.current = null;
   }
 
-  useEffect(() => {
-    start();
-    locationRef.current = checkOnCampus();
-    return stop;
-  }, []);
+  // The camera opens on a tap: some phones only show the permission prompt
+  // after the person presses something.
+  useEffect(() => stop, []);
 
   function capture() {
     const video = videoRef.current;
@@ -93,6 +114,9 @@ export default function Camera({ lectureId, userId }: { lectureId: string; userI
     canvas.width = Math.round(video.videoWidth * scale);
     canvas.height = Math.round(video.videoHeight * scale);
     canvas.getContext("2d")!.drawImage(video, 0, 0, canvas.width, canvas.height);
+    // Ask for location after the photo, so it never competes with the
+    // camera permission prompt.
+    if (!locationRef.current) locationRef.current = checkOnCampus();
     canvas.toBlob(
       (blob) => {
         if (!blob) return;
@@ -154,6 +178,11 @@ export default function Camera({ lectureId, userId }: { lectureId: string; userI
           // eslint-disable-next-line @next/next/no-img-element
           <img src={photo.url} alt="Your check-in photo" className="h-full w-full object-cover" />
         )}
+        {phase === "idle" && (
+          <p className="absolute inset-0 flex items-center justify-center px-6 text-center text-white/70">
+            Camera is off
+          </p>
+        )}
         {phase === "starting" && (
           <p className="absolute inset-0 flex items-center justify-center text-white/70">
             Opening camera...
@@ -163,6 +192,11 @@ export default function Camera({ lectureId, userId }: { lectureId: string; userI
 
       {error && <p className="text-sm text-red-600">{error}</p>}
 
+      {phase === "idle" && (
+        <button onClick={start} className={primaryButton}>
+          Open camera
+        </button>
+      )}
       {phase === "live" && (
         <button onClick={capture} className={primaryButton}>
           Take photo
