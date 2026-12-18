@@ -1,30 +1,24 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import Header from "@/components/Header";
+import Avatar from "@/components/Avatar";
+import PostCard from "@/components/feed/PostCard";
 import Notice from "@/components/Notice";
-import ConfirmButton from "@/components/ConfirmButton";
-import { rejectCheckin } from "@/app/actions";
+import PageHeader from "@/components/PageHeader";
+import SubmitButton from "@/components/SubmitButton";
+import { addComment, deleteComment, rejectCheckin } from "@/app/actions";
 import { requireUser } from "@/lib/auth";
+import { avatarUrls } from "@/lib/avatars";
+import { loadFeed } from "@/lib/feed";
 import { one } from "@/lib/one";
-import { formatDateTime, formatTime } from "@/lib/time";
-import { card, input } from "@/components/ui";
+import { formatDateTime } from "@/lib/time";
+import { card, input, secondaryButton } from "@/components/ui";
 
-type Raw = {
+type Comment = {
   id: string;
   user_id: string;
+  body: string;
   created_at: string;
-  photo_path: string;
-  on_campus: boolean | null;
-  status: "accepted" | "rejected";
-  reject_reason: string | null;
-  rejected_at: string | null;
-  photo_deleted_at: string | null;
-  profiles: { username: string } | { username: string }[] | null;
-  rejecter: { username: string } | { username: string }[] | null;
-  lectures:
-    | { starts_at: string; ends_at: string; classes: { code: string } | { code: string }[] | null }
-    | { starts_at: string; ends_at: string; classes: { code: string } | { code: string }[] | null }[]
-    | null;
+  profiles: { username: string; avatar_path: string | null } | { username: string; avatar_path: string | null }[] | null;
 };
 
 export default async function CheckinDetailPage({
@@ -38,82 +32,105 @@ export default async function CheckinDetailPage({
   const { error, ok } = await searchParams;
   const { supabase, profile } = await requireUser();
 
-  const { data } = await supabase
-    .from("checkins")
-    .select(
-      "id, user_id, created_at, photo_path, on_campus, status, reject_reason, rejected_at, photo_deleted_at, profiles!checkins_user_id_fkey(username), rejecter:profiles!checkins_rejected_by_fkey(username), lectures(starts_at, ends_at, classes(code))",
-    )
-    .eq("id", id)
-    .maybeSingle();
-  if (!data) notFound();
-  const c = data as unknown as Raw;
-  const lecture = one(c.lectures);
-  const code = one(lecture?.classes)?.code ?? "?";
-  const username = one(c.profiles)?.username ?? "?";
-  const rejecter = one(c.rejecter)?.username;
+  const [{ posts }, { data: extra }, { data: rawComments }] = await Promise.all([
+    loadFeed(supabase, { ids: [id], limit: 1 }),
+    supabase
+      .from("checkins")
+      .select("reject_reason, rejecter:profiles!checkins_rejected_by_fkey(username)")
+      .eq("id", id)
+      .maybeSingle(),
+    supabase
+      .from("checkin_comments")
+      .select("id, user_id, body, created_at, profiles(username, avatar_path)")
+      .eq("checkin_id", id)
+      .order("created_at"),
+  ]);
+  const post = posts[0];
+  if (!post) notFound();
 
-  let photoUrl: string | null = null;
-  if (!c.photo_deleted_at) {
-    const { data: signed } = await supabase.storage.from("checkins").createSignedUrl(c.photo_path, 600);
-    photoUrl = signed?.signedUrl ?? null;
-  }
-
-  const mine = c.user_id === profile.id;
+  const comments = (rawComments ?? []) as unknown as Comment[];
+  const avatars = await avatarUrls(supabase, comments.map((c) => one(c.profiles)?.avatar_path));
+  const rejecter = one((extra as { rejecter: unknown } | null)?.rejecter as { username: string } | null)?.username;
+  const here = `/checkins/${id}`;
+  const mine = post.user_id === profile.id;
   const canReject =
-    !mine && c.status === "accepted" && Date.now() <= new Date(c.created_at).getTime() + 48 * 3600_000;
+    !mine && post.status === "accepted" && Date.now() <= new Date(post.created_at).getTime() + 48 * 3600_000;
 
   return (
     <div className="flex flex-col gap-6">
-      <Header profile={profile} />
-      <div>
-        <h1 className="text-2xl font-bold">
-          {code} · <Link href={`/people/${c.user_id}`} className="underline">@{username}</Link>
-        </h1>
-        {lecture && (
-          <p className="text-sm opacity-70">
-            Lecture {formatDateTime(lecture.starts_at)}–{formatTime(lecture.ends_at)}
-          </p>
-        )}
-      </div>
+      <PageHeader title="Post" back={{ href: "/", label: "Home" }} />
       <Notice error={error} ok={ok} />
 
-      {photoUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={photoUrl} alt={`Check-in photo by @${username}`} className="w-full rounded-xl" />
-      ) : (
-        <p className="rounded-xl bg-neutral-500/10 p-6 text-center opacity-70">
-          {c.photo_deleted_at ? "Photo deleted after 48 hours." : "Photo unavailable."}
-        </p>
-      )}
+      <PostCard post={post} viewerId={profile.id} />
 
-      <ul className="flex flex-col gap-1 text-sm">
-        <li>Taken {formatDateTime(c.created_at)}</li>
+      <ul className="flex flex-col gap-1 text-sm text-muted">
+        <li>Taken {formatDateTime(post.created_at)}</li>
         <li>
           Location:{" "}
-          {c.on_campus === true ? "near campus" : c.on_campus === false ? "not near campus" : "not shared"}
+          {post.on_campus === true ? "near campus" : post.on_campus === false ? "not near campus" : "not shared"}
         </li>
-        <li className={c.status === "accepted" ? "text-green-600" : "text-red-600"}>
-          {c.status === "accepted"
-            ? "Accepted"
-            : `Rejected${rejecter ? ` by @${rejecter}` : ""}: ${c.reject_reason ?? ""}`}
-        </li>
+        {post.status === "rejected" && (
+          <li className="text-red-300">
+            Rejected{rejecter ? ` by @${rejecter}` : ""}: {extra?.reject_reason ?? ""}
+          </li>
+        )}
       </ul>
 
+      <section id="comments" className="flex flex-col gap-3">
+        <h2 className="font-semibold">Comments</h2>
+        {comments.length === 0 && <p className="text-sm text-muted">No comments yet.</p>}
+        <ul className="flex flex-col gap-3">
+          {comments.map((c) => {
+            const who = one(c.profiles);
+            const path = who?.avatar_path;
+            return (
+              <li key={c.id} className="flex gap-3">
+                <Avatar url={path ? avatars.get(path) : null} username={who?.username ?? "?"} size={28} />
+                <div className="min-w-0 flex-1 text-sm">
+                  <Link href={c.user_id === profile.id ? "/profile" : `/people/${c.user_id}`} className="font-semibold">
+                    {who?.username ?? "?"}
+                  </Link>{" "}
+                  <span className="break-words">{c.body}</span>
+                </div>
+                {c.user_id === profile.id && (
+                  <form action={deleteComment}>
+                    <input type="hidden" name="comment_id" value={c.id} />
+                    <input type="hidden" name="back" value={`${here}#comments`} />
+                    <SubmitButton className="text-xs text-muted" confirmMessage="Delete this comment?">
+                      Delete
+                    </SubmitButton>
+                  </form>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+        <form action={addComment} className="flex gap-2">
+          <input type="hidden" name="checkin_id" value={id} />
+          <input type="hidden" name="back" value={`${here}#comments`} />
+          <input name="body" className={input} placeholder="Add a comment" maxLength={300} required />
+          <SubmitButton className={secondaryButton} pendingText="...">
+            Post
+          </SubmitButton>
+        </form>
+      </section>
+
       {canReject && (
-        <form action={rejectCheckin} className={`${card} flex flex-col gap-3`}>
+        <form id="reject" action={rejectCheckin} className={`${card} flex flex-col gap-3`}>
           <h2 className="font-semibold">Reject this check-in</h2>
-          <p className="text-xs opacity-60">
+          <p className="text-xs text-muted">
             If the photo isn&apos;t from the lecture, reject it and it counts as a miss. You have
             48 hours from the check-in.
           </p>
-          <input type="hidden" name="checkin_id" value={c.id} />
+          <input type="hidden" name="checkin_id" value={id} />
           <input name="reason" className={input} placeholder="Reason" maxLength={200} required />
-          <ConfirmButton
-            message={`Reject @${username}'s check-in? It will count as a miss.`}
-            className="rounded-lg bg-red-600 py-3 font-semibold text-white"
+          <SubmitButton
+            confirmMessage={`Reject @${post.username}'s check-in? It will count as a miss.`}
+            className="rounded-xl bg-red-500 py-3 font-semibold text-white"
+            pendingText="Rejecting..."
           >
             Reject
-          </ConfirmButton>
+          </SubmitButton>
         </form>
       )}
     </div>

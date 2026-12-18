@@ -3,7 +3,7 @@ import { cancelLecture, undoCancel } from "@/app/actions";
 import { formatDate, formatTime } from "@/lib/time";
 import { lectureStatus, STATUS_COLOR, STATUS_LABEL, type CheckinRow, type LectureRow } from "@/lib/status";
 import { secondaryButton } from "@/components/ui";
-import ConfirmButton from "@/components/ConfirmButton";
+import SubmitButton from "@/components/SubmitButton";
 
 export type LectureWithExtras = LectureRow & {
   code: string;
@@ -24,10 +24,10 @@ export default function LectureList({
   showDate?: boolean;
 }) {
   const now = new Date();
-  if (lectures.length === 0) return <p className="opacity-60">No lectures.</p>;
+  if (lectures.length === 0) return <p className="text-muted">No lectures.</p>;
 
   return (
-    <ul className="flex flex-col divide-y divide-neutral-500/20">
+    <ul className="flex flex-col divide-y divide-line">
       {lectures.map((l) => {
         const status = lectureStatus(l, l.checkin, now);
         const mine = l.user_id === viewerId;
@@ -46,7 +46,7 @@ export default function LectureList({
             <div className="flex items-baseline justify-between gap-2">
               <div>
                 <div className="font-semibold">{l.code}</div>
-                <div className="text-sm opacity-70">
+                <div className="text-sm text-muted">
                   {showDate && `${formatDate(l.starts_at)}, `}
                   {formatTime(l.starts_at)}–{formatTime(l.ends_at)}
                 </div>
@@ -65,14 +65,14 @@ export default function LectureList({
             {status === "live" && mine && (
               <Link
                 href={`/checkin?lecture=${l.id}`}
-                className="rounded-lg bg-blue-600 py-3 text-center font-semibold text-white"
+                className="rounded-xl bg-foreground py-3 text-center font-semibold text-background"
               >
                 Check in now
               </Link>
             )}
 
             {l.cancelled_at && l.cancel_reason && (
-              <p className="text-sm opacity-70">Reason: {l.cancel_reason}</p>
+              <p className="text-sm text-muted">Reason: {l.cancel_reason}</p>
             )}
 
             {(canCancel || canUndo) && (
@@ -85,26 +85,26 @@ export default function LectureList({
                       name="reason"
                       placeholder="Why? (optional)"
                       maxLength={100}
-                      className="min-w-0 flex-1 rounded-lg border border-neutral-500/50 bg-transparent px-2 text-sm"
+                      className="min-w-0 flex-1 rounded-xl border border-line bg-card px-2 text-sm"
                     />
-                    <ConfirmButton
-                      message="Mark this lecture as cancelled? People in your groups can undo it for 48 hours."
+                    <SubmitButton
+                      confirmMessage="Mark this lecture as cancelled? People in your groups can undo it for 48 hours."
                       className={secondaryButton}
                     >
                       Cancelled
-                    </ConfirmButton>
+                    </SubmitButton>
                   </form>
                 )}
                 {canUndo && (
                   <form action={undoCancel}>
                     <input type="hidden" name="lecture_id" value={l.id} />
                     <input type="hidden" name="back" value={back} />
-                    <ConfirmButton
-                      message="Undo this cancellation? The lecture will count again."
+                    <SubmitButton
+                      confirmMessage="Undo this cancellation? The lecture will count again."
                       className={secondaryButton}
                     >
                       Undo cancel
-                    </ConfirmButton>
+                    </SubmitButton>
                   </form>
                 )}
               </div>

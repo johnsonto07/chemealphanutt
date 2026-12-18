@@ -19,6 +19,7 @@ export async function POST(request: Request) {
   const lectureId = body?.lectureId;
   const path = body?.path;
   const onCampus = typeof body?.onCampus === "boolean" ? body.onCampus : null;
+  const caption = typeof body?.caption === "string" ? body.caption.slice(0, 100) : null;
 
   if (typeof lectureId !== "string" || !UUID.test(lectureId) || typeof path !== "string") {
     return NextResponse.json({ error: "Bad request" }, { status: 400 });
@@ -51,6 +52,7 @@ export async function POST(request: Request) {
     p_path: path,
     p_sha: sha,
     p_on_campus: onCampus,
+    p_caption: caption,
   });
   if (error) {
     await bucket.remove([path]);

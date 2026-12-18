@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { primaryButton, secondaryButton } from "@/components/ui";
+import { input, primaryButton, secondaryButton } from "@/components/ui";
 
 // Sather Tower. Anything within 1.5 km counts as on campus.
 const CAMPUS = { lat: 37.8721, lng: -122.2578 };
@@ -40,7 +40,7 @@ function checkOnCampus(): Promise<boolean | null> {
   });
 }
 
-type Phase = "idle" | "starting" | "live" | "selfie" | "preview" | "sending" | "error";
+type Phase = "idle" | "starting" | "live" | "selfie" | "preview" | "caption" | "sending" | "error";
 
 function cameraErrorMessage(e: unknown) {
   const name = e instanceof DOMException ? e.name : "";
@@ -70,30 +70,35 @@ function grabFrame(video: HTMLVideoElement, maxSide: number, mirror: boolean) {
   return c;
 }
 
-// Back photo full size, selfie in a rounded box in the top-left corner.
-function combine(back: HTMLCanvasElement, front: HTMLCanvasElement | null) {
-  if (!front) return back;
+export type Corner = "tl" | "tr" | "bl" | "br";
+
+// The big photo fills the picture; the small one sits in a rounded box in
+// the chosen corner.
+function combine(big: HTMLCanvasElement, small: HTMLCanvasElement | null, corner: Corner) {
+  if (!small) return big;
   const out = document.createElement("canvas");
-  out.width = back.width;
-  out.height = back.height;
+  out.width = big.width;
+  out.height = big.height;
   const ctx = out.getContext("2d")!;
-  ctx.drawImage(back, 0, 0);
+  ctx.drawImage(big, 0, 0);
 
   const margin = Math.round(out.width * 0.04);
   const w = Math.round(out.width * 0.3);
-  const h = Math.round((w * front.height) / front.width);
+  const h = Math.round((w * small.height) / small.width);
   const r = Math.round(w * 0.12);
   const border = Math.max(2, Math.round(w * 0.015));
+  const x = corner.endsWith("l") ? margin : out.width - margin - w;
+  const y = corner.startsWith("t") ? margin : out.height - margin - h;
 
   ctx.save();
   ctx.beginPath();
-  roundedRect(ctx, margin - border, margin - border, w + border * 2, h + border * 2, r + border);
+  roundedRect(ctx, x - border, y - border, w + border * 2, h + border * 2, r + border);
   ctx.fillStyle = "#000";
   ctx.fill();
   ctx.beginPath();
-  roundedRect(ctx, margin, margin, w, h, r);
+  roundedRect(ctx, x, y, w, h, r);
   ctx.clip();
-  ctx.drawImage(front, margin, margin, w, h);
+  ctx.drawImage(small, x, y, w, h);
   ctx.restore();
   return out;
 }
@@ -106,13 +111,37 @@ function roundedRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: num
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export default function Camera({ lectureId, userId }: { lectureId: string; userId: string }) {
+type Shots = { back: HTMLCanvasElement; front: HTMLCanvasElement | null; backUrl: string; frontUrl: string | null };
+
+const INSET_POS: Record<Corner, string> = {
+  tl: "left-3 top-3",
+  tr: "right-3 top-3",
+  bl: "left-3 bottom-3",
+  br: "right-3 bottom-3",
+};
+
+export default function Camera({
+  lectureId,
+  userId,
+  defaultCaption,
+}: {
+  lectureId: string;
+  userId: string;
+  defaultCaption: string;
+}) {
   const router = useRouter();
   const videoRef = useRef<HTMLVideoElement>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const locationRef = useRef<Promise<boolean | null> | null>(null);
+  const dragRef = useRef<{ x: number; y: number; moved: boolean } | null>(null);
   const [phase, setPhase] = useState<Phase>("idle");
   const [error, setError] = useState<string | null>(null);
+  const [shots, setShots] = useState<Shots | null>(null);
+  const [frontBig, setFrontBig] = useState(false);
+  const [corner, setCorner] = useState<Corner>("tl");
+  const [drag, setDrag] = useState<{ dx: number; dy: number } | null>(null);
+  const [caption, setCaption] = useState(defaultCaption);
   const [photo, setPhoto] = useState<{ blob: Blob; url: string } | null>(null);
 
   function stop() {
@@ -141,10 +170,21 @@ export default function Camera({ lectureId, userId }: { lectureId: string; userI
     for (let i = 0; i < 50 && !video.videoWidth; i++) await sleep(50);
   }
 
+  function clearShots() {
+    if (shots) {
+      URL.revokeObjectURL(shots.backUrl);
+      if (shots.frontUrl) URL.revokeObjectURL(shots.frontUrl);
+    }
+    if (photo) URL.revokeObjectURL(photo.url);
+    setShots(null);
+    setPhoto(null);
+  }
+
   async function start() {
     setError(null);
-    if (photo) URL.revokeObjectURL(photo.url);
-    setPhoto(null);
+    clearShots();
+    setFrontBig(false);
+    setCorner("tl");
     setPhase("starting");
     if (!navigator.mediaDevices?.getUserMedia) {
       setPhase("error");
@@ -162,9 +202,10 @@ export default function Camera({ lectureId, userId }: { lectureId: string; userI
     }
   }
 
-  // The camera opens on a tap: some phones only show the permission prompt
-  // after the person presses something.
   useEffect(() => stop, []);
+
+  const toUrl = (c: HTMLCanvasElement) =>
+    new Promise<string>((resolve) => c.toBlob((b) => resolve(URL.createObjectURL(b!)), "image/jpeg", 0.8));
 
   // Takes the back photo, then switches to the front camera and takes the
   // selfie a moment later. Phones can't stream both cameras to a web page at
@@ -185,25 +226,60 @@ export default function Camera({ lectureId, userId }: { lectureId: string; userI
       try {
         await open("user");
         await sleep(700); // let the front camera adjust its exposure
-        front = grabFrame(video, MAX_SIDE / 2, true);
+        front = grabFrame(video, MAX_SIDE, true);
       } catch {
         front = null; // no usable front camera: the back photo alone is fine
       }
     }
     stop();
+    setShots({ back, front, backUrl: await toUrl(back), frontUrl: front ? await toUrl(front) : null });
+    setPhase("preview");
+  }
 
-    combine(back, front).toBlob(
+  // Drag the small photo anywhere; on release it snaps to the nearest corner.
+  // A tap without moving swaps the two photos.
+  function onPointerDown(e: React.PointerEvent) {
+    (e.target as Element).setPointerCapture(e.pointerId);
+    dragRef.current = { x: e.clientX, y: e.clientY, moved: false };
+  }
+  function onPointerMove(e: React.PointerEvent) {
+    const d = dragRef.current;
+    if (!d) return;
+    const dx = e.clientX - d.x;
+    const dy = e.clientY - d.y;
+    if (Math.abs(dx) + Math.abs(dy) > 6) d.moved = true;
+    if (d.moved) setDrag({ dx, dy });
+  }
+  function onPointerUp(e: React.PointerEvent) {
+    const d = dragRef.current;
+    dragRef.current = null;
+    setDrag(null);
+    if (!d) return;
+    if (!d.moved) return setFrontBig((v) => !v);
+    const box = frameRef.current?.getBoundingClientRect();
+    if (!box) return;
+    const left = e.clientX < box.left + box.width / 2;
+    const top = e.clientY < box.top + box.height / 2;
+    setCorner(`${top ? "t" : "b"}${left ? "l" : "r"}` as Corner);
+  }
+
+  function usePhoto() {
+    if (!shots) return;
+    const big = frontBig && shots.front ? shots.front : shots.back;
+    const small = shots.front ? (frontBig ? shots.back : shots.front) : null;
+    combine(big, small, corner).toBlob(
       (blob) => {
         if (!blob) return;
+        if (photo) URL.revokeObjectURL(photo.url);
         setPhoto({ blob, url: URL.createObjectURL(blob) });
-        setPhase("preview");
+        setPhase("caption");
       },
       "image/jpeg",
       0.7,
     );
   }
 
-  async function send() {
+  async function post() {
     if (!photo) return;
     setPhase("sending");
     setError(null);
@@ -219,38 +295,75 @@ export default function Camera({ lectureId, userId }: { lectureId: string; userI
       const res = await fetch("/api/checkin", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ lectureId, path, onCampus }),
+        body: JSON.stringify({ lectureId, path, onCampus, caption }),
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.error ?? "Check-in failed");
 
       stop();
-      router.push("/?ok=Checked+in.");
+      router.replace("/checkin?posted=1");
       router.refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Check-in failed");
-      setPhase("preview");
+      setPhase("caption");
     }
+  }
+
+  const bigUrl = shots ? (frontBig && shots.frontUrl ? shots.frontUrl : shots.backUrl) : null;
+  const smallUrl = shots?.frontUrl ? (frontBig ? shots.backUrl : shots.frontUrl) : null;
+  const showVideo = phase === "starting" || phase === "live" || phase === "selfie";
+
+  if (phase === "idle") {
+    return (
+      <button
+        onClick={start}
+        aria-label="Open camera"
+        className="mx-auto flex h-40 w-40 items-center justify-center rounded-full bg-foreground text-background"
+      >
+        <svg viewBox="0 0 24 24" className="h-16 w-16" fill="none" stroke="currentColor" strokeWidth={1.8}>
+          <path d="M3 8.5A1.5 1.5 0 0 1 4.5 7h2.3l1.4-2h7.6l1.4 2h2.3A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z" />
+          <circle cx="12" cy="13" r="3.5" />
+        </svg>
+      </button>
+    );
   }
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="relative h-[48svh] w-full overflow-hidden rounded-xl bg-black">
+      <div ref={frameRef} className="relative aspect-[3/4] w-full touch-none overflow-hidden rounded-2xl bg-card">
         <video
           ref={videoRef}
           playsInline
           muted
           autoPlay
-          className={`h-full w-full object-cover ${photo ? "hidden" : ""} ${phase === "selfie" ? "-scale-x-100" : ""}`}
+          className={`h-full w-full object-cover ${showVideo ? "" : "hidden"} ${phase === "selfie" ? "-scale-x-100" : ""}`}
         />
-        {photo && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={photo.url} alt="Your check-in photo" className="h-full w-full object-contain" />
+        {phase === "preview" && bigUrl && (
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={bigUrl} alt="Your photo" className="h-full w-full object-cover" />
+            {smallUrl && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={smallUrl}
+                alt="Small photo. Tap to swap, drag to move."
+                onPointerDown={onPointerDown}
+                onPointerMove={onPointerMove}
+                onPointerUp={onPointerUp}
+                onPointerCancel={() => {
+                  dragRef.current = null;
+                  setDrag(null);
+                }}
+                draggable={false}
+                style={drag ? { transform: `translate(${drag.dx}px, ${drag.dy}px)` } : undefined}
+                className={`absolute w-[30%] cursor-grab rounded-xl border-2 border-black object-cover ${INSET_POS[corner]}`}
+              />
+            )}
+          </>
         )}
-        {phase === "idle" && (
-          <p className="absolute inset-0 flex items-center justify-center px-6 text-center text-white/70">
-            Camera is off
-          </p>
+        {(phase === "caption" || phase === "sending") && photo && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={photo.url} alt="Your check-in photo" className="h-full w-full object-cover" />
         )}
         {phase === "selfie" && (
           <p className="absolute inset-x-0 top-4 text-center text-lg font-semibold text-white drop-shadow">
@@ -258,44 +371,93 @@ export default function Camera({ lectureId, userId }: { lectureId: string; userI
           </p>
         )}
         {phase === "starting" && (
-          <p className="absolute inset-0 flex items-center justify-center text-white/70">
-            Opening camera...
-          </p>
+          <p className="absolute inset-0 flex items-center justify-center text-muted">Opening camera...</p>
+        )}
+        {phase === "error" && (
+          <p className="absolute inset-0 flex items-center justify-center text-muted">Camera is off</p>
         )}
       </div>
 
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && (
+        <p className="text-sm text-red-300" data-notice="error">
+          {error}
+        </p>
+      )}
 
-      {phase === "idle" && (
-        <button onClick={start} className={primaryButton}>
-          Open camera
-        </button>
-      )}
       {(phase === "live" || phase === "selfie") && (
-        <button onClick={capture} disabled={phase === "selfie"} className={primaryButton}>
-          Take photo
-        </button>
+        <button
+          onClick={capture}
+          disabled={phase === "selfie"}
+          aria-label="Take photo"
+          className="mx-auto h-20 w-20 rounded-full border-4 border-foreground bg-foreground/90 disabled:opacity-50"
+        />
       )}
-      {(phase === "preview" || phase === "sending") && (
-        <div className="flex gap-2">
-          <button onClick={start} disabled={phase === "sending"} className={`${secondaryButton} flex-1 py-4`}>
-            Retake
-          </button>
-          <button onClick={send} disabled={phase === "sending"} className={`${primaryButton} flex-[2]`}>
-            {phase === "sending" ? "Checking in..." : "Check in"}
-          </button>
-        </div>
+
+      {phase === "preview" && (
+        <>
+          {smallUrl && (
+            <div className="flex items-center justify-between text-sm text-muted">
+              <span>Tap the small photo to swap. Drag it to any corner.</span>
+              <button onClick={() => setFrontBig((v) => !v)} className={secondaryButton}>
+                Swap
+              </button>
+            </div>
+          )}
+          <div className="flex gap-2">
+            <button onClick={start} className={`${secondaryButton} flex-1 py-4`}>
+              Retake
+            </button>
+            <button onClick={usePhoto} className={`${primaryButton} flex-[2]`}>
+              Use photo
+            </button>
+          </div>
+        </>
       )}
+
+      {(phase === "caption" || phase === "sending") && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            post();
+          }}
+          className="flex flex-col gap-3"
+        >
+          <label className="flex flex-col gap-1">
+            <span className="text-sm text-muted">Caption</span>
+            <input
+              value={caption}
+              onChange={(e) => setCaption(e.target.value)}
+              maxLength={100}
+              className={input}
+            />
+          </label>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => setPhase("preview")}
+              disabled={phase === "sending"}
+              className={`${secondaryButton} flex-1 py-4`}
+            >
+              Back
+            </button>
+            <button type="submit" disabled={phase === "sending"} className={`${primaryButton} flex-[2]`}>
+              {phase === "sending" ? "Posting..." : "Post"}
+            </button>
+          </div>
+        </form>
+      )}
+
       {phase === "error" && (
         <button onClick={start} className={primaryButton}>
           Try again
         </button>
       )}
-      <p className="text-xs opacity-60">
-        Point the back camera at the lecture and tap Take photo. The front camera then takes a
-        selfie, and both go into one picture. Your location is only used to check whether you
-        are near campus. Photos are deleted after 48 hours.
-      </p>
+      {(phase === "live" || phase === "starting") && (
+        <p className="text-center text-xs text-muted">
+          Back camera first, then your face. Your location is only used to check whether you are
+          near campus.
+        </p>
+      )}
     </div>
   );
 }

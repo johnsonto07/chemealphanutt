@@ -16,7 +16,7 @@ export default function PasswordInput(props: Props) {
         onClick={() => setShown((s) => !s)}
         aria-label={shown ? "Hide password" : "Show password"}
         aria-pressed={shown}
-        className="absolute inset-y-0 right-0 flex w-12 items-center justify-center opacity-60"
+        className="absolute inset-y-0 right-0 flex w-12 items-center justify-center text-muted"
       >
         {shown ? (
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

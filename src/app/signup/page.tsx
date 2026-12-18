@@ -57,15 +57,19 @@ export default function SignupPage() {
     if (!data.session) {
       return setNotice("Check your email to confirm your account, then log in.");
     }
-    router.push(safeNext(new URLSearchParams(window.location.search).get("next")));
+    const next = safeNext(new URLSearchParams(window.location.search).get("next"));
+    router.push(next === "/" ? "/welcome/classes" : `/welcome/classes?next=${encodeURIComponent(next)}`);
     router.refresh();
   }
 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4 pt-16">
-      <h1 className="text-center text-2xl font-bold">Create account</h1>
+      <div className="mb-2 flex flex-col items-center gap-1 text-center">
+        <h1 className="text-3xl font-bold tracking-tight">presence</h1>
+        <p className="text-muted">Create your account</p>
+      </div>
       <label className="flex flex-col gap-1">
-        <span className="text-sm opacity-70">Username</span>
+        <span className="text-sm text-muted">Username</span>
         <input
           className={input}
           value={username}
@@ -75,10 +79,10 @@ export default function SignupPage() {
           autoComplete="username"
           required
         />
-        <span className="text-xs opacity-60">{USERNAME_RULES}</span>
+        <span className="text-xs text-muted">{USERNAME_RULES}</span>
       </label>
       <label className="flex flex-col gap-1">
-        <span className="text-sm opacity-70">Email</span>
+        <span className="text-sm text-muted">Email</span>
         <input
           className={input}
           type="email"
@@ -89,7 +93,7 @@ export default function SignupPage() {
         />
       </label>
       <label className="flex flex-col gap-1">
-        <span className="text-sm opacity-70">Password</span>
+        <span className="text-sm text-muted">Password</span>
         <PasswordInput
           value={password}
           onChange={(e) => setPassword(e.target.value)}
@@ -101,7 +105,7 @@ export default function SignupPage() {
       <button disabled={loading} className={primaryButton}>
         {loading ? "Creating account..." : "Sign up"}
       </button>
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="text-sm text-red-300">{error}</p>}
       {notice && <p className="text-sm">{notice}</p>}
       <p className="text-center text-sm">
         Already have an account?{" "}

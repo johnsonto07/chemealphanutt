@@ -1,5 +1,17 @@
 export default function Notice({ error, ok }: { error?: string; ok?: string }) {
-  if (error) return <p className="rounded-lg bg-red-500/10 p-3 text-sm text-red-600">{error}</p>;
-  if (ok) return <p className="rounded-lg bg-green-500/10 p-3 text-sm text-green-700">{ok}</p>;
+  if (error) {
+    return (
+      <p data-notice="error" className="rounded-xl bg-red-500/15 p-3 text-sm text-red-300">
+        {error}
+      </p>
+    );
+  }
+  if (ok) {
+    return (
+      <p data-notice="ok" className="rounded-xl bg-green-500/15 p-3 text-sm text-green-300">
+        {ok}
+      </p>
+    );
+  }
   return null;
 }

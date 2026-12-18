@@ -2,8 +2,9 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Lecture Attendance",
-    short_name: "Attendance",
+    name: "presence",
+    short_name: "presence",
+    description: "go to class. compete with friends. prove your presence.",
     start_url: "/",
     display: "standalone",
     background_color: "#000000",

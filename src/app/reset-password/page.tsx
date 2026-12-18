@@ -51,7 +51,7 @@ export default function ResetPasswordPage() {
       <button disabled={loading} className={primaryButton}>
         {loading ? "Saving..." : "Save password"}
       </button>
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="text-sm text-red-300">{error}</p>}
     </form>
   );
 }

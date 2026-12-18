@@ -36,9 +36,12 @@ export default function LoginPage() {
 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4 pt-16">
-      <h1 className="text-center text-2xl font-bold">Lecture Attendance</h1>
+      <div className="mb-4 flex flex-col items-center gap-2 text-center">
+        <h1 className="text-5xl font-bold tracking-tight">presence</h1>
+        <p className="text-muted">go to class. compete with friends. prove your presence.</p>
+      </div>
       <label className="flex flex-col gap-1">
-        <span className="text-sm opacity-70">Email</span>
+        <span className="text-sm text-muted">Email</span>
         <input
           className={input}
           type="email"
@@ -49,7 +52,7 @@ export default function LoginPage() {
         />
       </label>
       <label className="flex flex-col gap-1">
-        <span className="text-sm opacity-70">Password</span>
+        <span className="text-sm text-muted">Password</span>
         <PasswordInput
           value={password}
           onChange={(e) => setPassword(e.target.value)}
@@ -60,7 +63,7 @@ export default function LoginPage() {
       <button disabled={loading} className={primaryButton}>
         {loading ? "Logging in..." : "Log in"}
       </button>
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="text-sm text-red-300">{error}</p>}
       <div className="flex justify-between text-sm">
         <Link href={`/signup${qs}`} className="underline">
           Create account

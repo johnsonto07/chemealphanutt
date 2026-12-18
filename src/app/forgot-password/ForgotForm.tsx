@@ -28,7 +28,7 @@ export default function ForgotForm({ expired }: { expired: boolean }) {
     <form onSubmit={onSubmit} className="flex flex-col gap-4 pt-16">
       <h1 className="text-center text-2xl font-bold">Reset password</h1>
       {expired && (
-        <p className="text-sm text-red-600">
+        <p className="text-sm text-red-300">
           That link expired or was already used. Request a new one.
         </p>
       )}
@@ -37,7 +37,7 @@ export default function ForgotForm({ expired }: { expired: boolean }) {
       ) : (
         <>
           <label className="flex flex-col gap-1">
-            <span className="text-sm opacity-70">Email</span>
+            <span className="text-sm text-muted">Email</span>
             <input
               className={input}
               type="email"
@@ -50,7 +50,7 @@ export default function ForgotForm({ expired }: { expired: boolean }) {
           <button disabled={loading} className={primaryButton}>
             {loading ? "Sending..." : "Send reset link"}
           </button>
-          {error && <p className="text-sm text-red-600">{error}</p>}
+          {error && <p className="text-sm text-red-300">{error}</p>}
         </>
       )}
       <Link href="/login" className="text-center text-sm underline">
