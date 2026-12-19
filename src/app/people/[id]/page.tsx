@@ -27,16 +27,14 @@ export default async function PersonPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        title={
-          <span className="flex items-center gap-3">
-            <Avatar url={person.avatar_path ? urls.get(person.avatar_path) : null} username={person.username} size={40} />
-            @{person.username}
-          </span>
-        }
-        back={{ href: "/", label: "Home" }}
-        right={<FriendButton userId={id} username={person.username} state={states.get(id)} back={back} />}
-      />
+      <div>
+        <PageHeader title="" back={{ href: "/", label: "Home" }} />
+        <div className="flex flex-col items-center gap-3 text-center">
+          <Avatar url={person.avatar_path ? urls.get(person.avatar_path) : null} username={person.username} size={128} />
+          <h1 className="text-2xl font-bold">@{person.username}</h1>
+          <FriendButton userId={id} username={person.username} state={states.get(id)} back={back} />
+        </div>
+      </div>
       <Notice error={error} ok={ok} />
       <History supabase={supabase} personId={id} viewerId={profile.id} back={back} />
     </div>

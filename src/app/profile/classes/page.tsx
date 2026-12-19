@@ -31,13 +31,16 @@ export default async function MyClassesPage({
       <Notice error={error} ok={ok} />
 
       {classes.length === 0 ? (
-        <p className="text-muted">No classes yet. Add the lectures you want to count.</p>
+        <div className="py-4 text-center">
+          <p className="text-2xl font-bold">No classes yet.</p>
+          <p className="mt-1 text-muted">Add the lectures you want to count.</p>
+        </div>
       ) : (
         <ul className="flex flex-col gap-3">
           {classes.map((c) => (
             <li key={c.id} className={`${card} flex items-center justify-between gap-3`}>
               <div className="min-w-0">
-                <div className="font-semibold">{c.code}</div>
+                <div className="text-lg font-bold">{c.code}</div>
                 <div className="text-sm text-muted">{schedule(c)}</div>
                 <div className="text-xs text-muted">
                   {shortDate(c.first_day)} to {shortDate(c.last_day)}
@@ -51,7 +54,7 @@ export default async function MyClassesPage({
                   <input type="hidden" name="class_id" value={c.id} />
                   <SubmitButton
                     confirmMessage={`Delete ${c.code}? Its future lectures are deleted. Past lectures (and misses) stay.`}
-                    className={secondaryButton}
+                    className={`${secondaryButton} text-danger`}
                   >
                     Delete
                   </SubmitButton>
@@ -63,7 +66,7 @@ export default async function MyClassesPage({
       )}
 
       <section className={`${card} flex flex-col gap-4`}>
-        <h2 className="text-lg font-semibold">Add a class</h2>
+        <h2 className="text-xl font-bold">Add a class</h2>
         <ClassForm action={addClass} values={{ first_day: laDateKey(new Date()) }} submitLabel="Add class" />
       </section>
     </div>

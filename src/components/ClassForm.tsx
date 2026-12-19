@@ -1,5 +1,5 @@
 import { WEEKDAYS } from "@/lib/status";
-import { input, primaryButton } from "@/components/ui";
+import { input, label, primaryButton } from "@/components/ui";
 import SubmitButton from "@/components/SubmitButton";
 
 export type ClassValues = {
@@ -30,44 +30,46 @@ export default function ClassForm({
     <form action={action} className="flex flex-col gap-4">
       {values.id && <input type="hidden" name="class_id" value={values.id} />}
       {back && <input type="hidden" name="back" value={back} />}
-      <label className="flex flex-col gap-1">
-        <span className="text-sm text-muted">Name</span>
+      <label className="flex flex-col gap-1.5">
+        <span className={label}>Name</span>
         <input name="code" className={input} placeholder="e.g. CHEM 12A" maxLength={30} defaultValue={values.code} required />
       </label>
       <fieldset className="flex flex-col gap-1">
-        <legend className="mb-1 text-sm text-muted">Days</legend>
+        <legend className={`mb-1.5 ${label}`}>Days</legend>
         <div className="grid grid-cols-7 gap-1">
           {WEEKDAYS.map((d, i) => (
-            <label key={d} className="flex flex-col items-center gap-1 text-xs">
+            <label key={d} className="relative">
               <input
                 type="checkbox"
                 name="weekdays"
                 value={i + 1}
                 defaultChecked={values.weekdays?.includes(i + 1)}
-                className="h-6 w-6 accent-white"
+                className="peer absolute inset-0 opacity-0"
               />
-              {d}
+              <span className="flex min-h-11 items-center justify-center rounded-full border border-line bg-background text-xs font-semibold text-muted peer-checked:border-accent peer-checked:bg-accent peer-checked:text-accent-ink peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent">
+                {d}
+              </span>
             </label>
           ))}
         </div>
       </fieldset>
       <div className="grid grid-cols-2 gap-3">
-        <label className="flex flex-col gap-1">
-          <span className="text-sm text-muted">Starts</span>
+        <label className="flex flex-col gap-1.5">
+          <span className={label}>Starts</span>
           <input type="time" name="start" className={input} defaultValue={values.start_time?.slice(0, 5)} required />
         </label>
-        <label className="flex flex-col gap-1">
-          <span className="text-sm text-muted">Ends</span>
+        <label className="flex flex-col gap-1.5">
+          <span className={label}>Ends</span>
           <input type="time" name="end" className={input} defaultValue={values.end_time?.slice(0, 5)} required />
         </label>
         {!editing && (
-          <label className="flex flex-col gap-1">
-            <span className="text-sm text-muted">First day</span>
+          <label className="flex flex-col gap-1.5">
+            <span className={label}>First day</span>
             <input type="date" name="first_day" defaultValue={values.first_day} className={input} required />
           </label>
         )}
-        <label className="flex flex-col gap-1">
-          <span className="text-sm text-muted">Last day</span>
+        <label className="flex flex-col gap-1.5">
+          <span className={label}>Last day</span>
           <input type="date" name="last_day" defaultValue={values.last_day ?? "2027-04-30"} className={input} required />
         </label>
       </div>
@@ -78,7 +80,7 @@ export default function ClassForm({
           ? " Changes apply to future lectures. Past lectures stay as they were."
           : " Use the semester's first day so lecture numbers come out right. Only lectures that haven't started yet are added."}
       </p>
-      <SubmitButton className={primaryButton} pendingText="Saving...">
+      <SubmitButton className={primaryButton} pendingText="Saving…">
         {submitLabel}
       </SubmitButton>
     </form>

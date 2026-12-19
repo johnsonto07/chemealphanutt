@@ -38,11 +38,11 @@ export const STATUS_LABEL: Record<LectureStatus, string> = {
 
 export const STATUS_COLOR: Record<LectureStatus, string> = {
   cancelled: "text-muted",
-  checked_in: "text-green-400",
-  rejected: "text-red-400",
+  checked_in: "text-success",
+  rejected: "text-danger",
   live: "text-foreground",
   upcoming: "text-muted",
-  missed: "text-red-400",
+  missed: "text-danger",
 };
 
 export const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];

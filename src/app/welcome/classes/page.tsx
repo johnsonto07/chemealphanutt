@@ -6,7 +6,7 @@ import { requireUser } from "@/lib/auth";
 import { schedule, type ClassRow } from "@/lib/classes";
 import { safeNext } from "@/lib/next";
 import { laDateKey } from "@/lib/time";
-import { card, primaryButton } from "@/components/ui";
+import { card, primaryButton, secondaryButton } from "@/components/ui";
 
 // Sign-up step 1 of 2: add classes.
 export default async function WelcomeClassesPage({
@@ -32,8 +32,8 @@ export default async function WelcomeClassesPage({
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <p className="text-sm text-muted">Step 1 of 2</p>
-        <h1 className="text-2xl font-bold">Add your classes</h1>
+        <p className="text-sm font-semibold text-accent">Step 1 of 2</p>
+        <h1 className="mt-1 text-3xl font-extrabold">Add your classes</h1>
         <p className="text-sm text-muted">Add each lecture you want to count. You can change these later in Profile.</p>
       </div>
       <Notice error={error} ok={ok} />
@@ -50,11 +50,11 @@ export default async function WelcomeClassesPage({
       )}
 
       <section className={`${card} flex flex-col gap-3`}>
-        <h2 className="font-semibold">{classes.length ? "Add another class" : "Add a class"}</h2>
+        <h2 className="text-xl font-bold">{classes.length ? "Add another class" : "Add a class"}</h2>
         <ClassForm action={addClass} values={{ first_day: laDateKey(new Date()) }} back={here} submitLabel="Add class" />
       </section>
 
-      <Link href={continueTo} className={`${primaryButton} text-center`}>
+      <Link href={continueTo} className={classes.length ? primaryButton : `${secondaryButton} min-h-12 w-full text-base`}>
         {classes.length ? "Continue" : "Skip for now"}
       </Link>
     </div>

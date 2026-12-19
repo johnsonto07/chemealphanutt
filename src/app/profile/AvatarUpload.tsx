@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import Avatar from "@/components/Avatar";
+import { Pencil } from "@/components/icons";
 import { createClient } from "@/lib/supabase/client";
 
 const SIZE = 512;
@@ -71,13 +72,13 @@ export default function AvatarUpload({
         className="relative rounded-full"
         aria-label="Change profile photo"
       >
-        <Avatar url={url} username={username} size={88} />
-        <span className="absolute -right-1 bottom-0 rounded-full border border-line bg-card px-2 py-0.5 text-xs">
-          {busy ? "..." : "Edit"}
+        <Avatar url={url} username={username} size={128} />
+        <span className="absolute bottom-1 right-1 flex h-10 w-10 items-center justify-center rounded-full border-2 border-background bg-raised text-foreground">
+          {busy ? <span className="text-xs">…</span> : <Pencil className="h-4 w-4" />}
         </span>
       </button>
       <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
-      {error && <p className="text-sm text-red-300">{error}</p>}
+      {error && <p className="text-sm text-danger">{error}</p>}
     </div>
   );
 }

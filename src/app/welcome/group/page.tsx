@@ -15,13 +15,13 @@ export default async function WelcomeGroupPage({
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <p className="text-sm text-muted">Step 2 of 2</p>
-        <h1 className="text-2xl font-bold">Join or make a group</h1>
+        <p className="text-sm font-semibold text-accent">Step 2 of 2</p>
+        <h1 className="mt-1 text-3xl font-extrabold">Join or make a group</h1>
         <p className="text-sm text-muted">Groups compete on attendance each week.</p>
       </div>
       <Notice error={error} />
       <GroupForms back="/welcome/group" done="/" />
-      <Link href="/" className="py-3 text-center text-muted underline">
+      <Link href="/" className="flex min-h-11 items-center justify-center text-muted underline underline-offset-4">
         Skip
       </Link>
     </div>

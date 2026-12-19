@@ -318,7 +318,7 @@ export default function Camera({
       <button
         onClick={start}
         aria-label="Open camera"
-        className="mx-auto flex h-40 w-40 items-center justify-center rounded-full bg-foreground text-background"
+        className="mx-auto flex h-40 w-40 items-center justify-center rounded-full bg-accent text-accent-ink shadow-[0_0_0_10px_rgba(246,190,84,0.12)]"
       >
         <svg viewBox="0 0 24 24" className="h-16 w-16" fill="none" stroke="currentColor" strokeWidth={1.8}>
           <path d="M3 8.5A1.5 1.5 0 0 1 4.5 7h2.3l1.4-2h7.6l1.4 2h2.3A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z" />
@@ -379,7 +379,7 @@ export default function Camera({
       </div>
 
       {error && (
-        <p className="text-sm text-red-300" data-notice="error">
+        <p className="text-sm text-danger" data-notice="error">
           {error}
         </p>
       )}
@@ -389,7 +389,7 @@ export default function Camera({
           onClick={capture}
           disabled={phase === "selfie"}
           aria-label="Take photo"
-          className="mx-auto h-20 w-20 rounded-full border-4 border-foreground bg-foreground/90 disabled:opacity-50"
+          className="mx-auto h-20 w-20 rounded-full border-4 border-foreground bg-accent disabled:opacity-50"
         />
       )}
 

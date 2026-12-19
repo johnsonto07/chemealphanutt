@@ -100,7 +100,7 @@ export default function ReminderToggle({ userId }: { userId: string }) {
           aria-label="Lecture reminders"
           disabled={!usable}
           onClick={on ? turnOff : turnOn}
-          className={`relative h-8 w-14 shrink-0 rounded-full transition-colors disabled:opacity-40 ${on ? "bg-green-500" : "bg-line"}`}
+          className={`relative h-8 w-14 shrink-0 rounded-full transition-colors disabled:opacity-40 ${on ? "bg-accent" : "bg-line"}`}
         >
           <span
             className={`absolute top-1 h-6 w-6 rounded-full bg-white transition-all ${on ? "left-7" : "left-1"}`}
@@ -119,7 +119,7 @@ export default function ReminderToggle({ userId }: { userId: string }) {
           Notifications are blocked for this site. Allow them in your browser or phone settings, then reload.
         </p>
       )}
-      {error && <p className="text-sm text-red-300">{error}</p>}
+      {error && <p className="text-sm text-danger">{error}</p>}
       <p className="text-xs text-muted">
         This setting is for this device only. On iPhone it only works after you add the app to your home screen.
       </p>

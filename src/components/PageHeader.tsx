@@ -1,6 +1,7 @@
 import Link from "next/link";
+import { ArrowLeft } from "@/components/icons";
 
-// Title row for pages. Sub-pages get a back link instead of a header bar.
+// Title row for sub-pages: a back arrow, the title, and an optional action.
 export default function PageHeader({
   title,
   back,
@@ -11,16 +12,18 @@ export default function PageHeader({
   right?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex min-h-12 items-center gap-2">
       {back && (
-        <Link href={back.href} className="text-sm text-muted">
-          ‹ {back.label}
+        <Link
+          href={back.href}
+          aria-label={`Back to ${back.label}`}
+          className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-foreground hover:bg-raised"
+        >
+          <ArrowLeft className="h-6 w-6" />
         </Link>
       )}
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="truncate text-2xl font-bold">{title}</h1>
-        {right}
-      </div>
+      <h1 className="min-w-0 flex-1 truncate text-2xl font-bold">{title}</h1>
+      {right}
     </div>
   );
 }

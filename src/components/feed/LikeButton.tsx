@@ -41,11 +41,11 @@ export default function LikeButton({
       onClick={toggle}
       aria-pressed={liked}
       aria-label={liked ? "Unlike" : "Like"}
-      className="flex items-center gap-1.5 py-1 text-sm"
+      className="flex min-h-11 items-center gap-1.5 px-2 text-sm"
     >
       <svg
         viewBox="0 0 24 24"
-        className={`h-6 w-6 ${liked ? "text-red-500" : ""}`}
+        className={`h-6 w-6 ${liked ? "text-accent" : ""}`}
         fill={liked ? "currentColor" : "none"}
         stroke="currentColor"
         strokeWidth={1.8}

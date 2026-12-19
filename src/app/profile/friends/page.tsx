@@ -27,9 +27,9 @@ export default async function FriendsPage({
     (people ?? []).filter((p) => states.get(p.id) === s).sort((a, b) => a.username.localeCompare(b.username));
 
   const row = (p: { id: string; username: string; avatar_path: string | null }, actions: React.ReactNode) => (
-    <li key={p.id} className="flex items-center gap-3 py-3">
-      <Avatar url={p.avatar_path ? urls.get(p.avatar_path) : null} username={p.username} />
-      <Link href={`/people/${p.id}`} className="flex-1 truncate">
+    <li key={p.id} className="flex items-center gap-3 px-3 py-2.5">
+      <Avatar url={p.avatar_path ? urls.get(p.avatar_path) : null} username={p.username} size={48} />
+      <Link href={`/people/${p.id}`} className="flex min-h-11 min-w-0 flex-1 items-center truncate font-bold">
         @{p.username}
       </Link>
       {actions}
@@ -53,15 +53,17 @@ export default async function FriendsPage({
 
       {received.length > 0 && (
         <section>
-          <h2 className="font-semibold">Requests</h2>
-          <ul className="divide-y divide-line">
+          <h2 className="mb-2 text-lg font-bold">Requests</h2>
+          <ul className="divide-y divide-line rounded-2xl border border-line bg-card">
             {received.map((p) =>
               row(
                 p,
                 <div className="flex gap-2">
                   <form action={acceptFriend}>
                     {hidden(p.id)}
-                    <SubmitButton className={`${secondaryButton} bg-foreground text-background`}>Accept</SubmitButton>
+                    <SubmitButton className="inline-flex min-h-11 items-center rounded-xl bg-accent px-4 text-sm font-bold text-accent-ink disabled:opacity-50">
+                      Accept
+                    </SubmitButton>
                   </form>
                   <form action={removeFriend}>
                     {hidden(p.id)}
@@ -75,15 +77,18 @@ export default async function FriendsPage({
       )}
 
       <section>
-        <h2 className="font-semibold">Friends</h2>
+        <h2 className="mb-2 text-lg font-bold">Friends</h2>
         {friends.length ? (
-          <ul className="divide-y divide-line">
+          <ul className="divide-y divide-line rounded-2xl border border-line bg-card">
             {friends.map((p) =>
               row(
                 p,
                 <form action={removeFriend}>
                   {hidden(p.id)}
-                  <SubmitButton className={`${secondaryButton} text-muted`} confirmMessage={`Remove @${p.username} as a friend?`}>
+                  <SubmitButton
+                    className="min-h-11 px-2 text-sm text-muted"
+                    confirmMessage={`Remove @${p.username} as a friend?`}
+                  >
                     Remove
                   </SubmitButton>
                 </form>,
@@ -91,7 +96,7 @@ export default async function FriendsPage({
             )}
           </ul>
         ) : (
-          <p className="py-2 text-sm text-muted">
+          <p className="rounded-2xl border border-line bg-card p-4 text-sm text-muted">
             No friends yet. Open one of your groups and tap Add friend next to someone.
           </p>
         )}
@@ -99,8 +104,8 @@ export default async function FriendsPage({
 
       {sent.length > 0 && (
         <section>
-          <h2 className="font-semibold">Sent</h2>
-          <ul className="divide-y divide-line">
+          <h2 className="mb-2 text-lg font-bold">Sent</h2>
+          <ul className="divide-y divide-line rounded-2xl border border-line bg-card">
             {sent.map((p) =>
               row(
                 p,

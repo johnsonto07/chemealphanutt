@@ -6,6 +6,9 @@ import { useEffect, useState } from "react";
 import { safeNext } from "@/lib/next";
 import PasswordInput from "@/components/PasswordInput";
 import { createClient } from "@/lib/supabase/client";
+import AuthShell from "@/components/AuthShell";
+import IconField from "@/components/IconField";
+import { Lock, Mail } from "@/components/icons";
 import { input, primaryButton } from "@/components/ui";
 
 export default function LoginPage() {
@@ -35,43 +38,45 @@ export default function LoginPage() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-4 pt-16">
-      <div className="mb-4 flex flex-col items-center gap-2 text-center">
-        <h1 className="text-5xl font-bold tracking-tight">presence</h1>
-        <p className="text-muted">go to class. compete with friends. prove your presence.</p>
-      </div>
-      <label className="flex flex-col gap-1">
-        <span className="text-sm text-muted">Email</span>
-        <input
-          className={input}
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          autoComplete="email"
-          required
-        />
-      </label>
-      <label className="flex flex-col gap-1">
-        <span className="text-sm text-muted">Password</span>
-        <PasswordInput
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          autoComplete="current-password"
-          required
-        />
-      </label>
-      <button disabled={loading} className={primaryButton}>
-        {loading ? "Logging in..." : "Log in"}
-      </button>
-      {error && <p className="text-sm text-red-300">{error}</p>}
-      <div className="flex justify-between text-sm">
-        <Link href={`/signup${qs}`} className="underline">
-          Create account
-        </Link>
-        <Link href="/forgot-password" className="underline">
-          Forgot password?
-        </Link>
-      </div>
-    </form>
+    <AuthShell subtitle="go to class. compete with friends. prove your presence.">
+      <form onSubmit={onSubmit} className="flex flex-col gap-4">
+        <IconField label="Email" icon={<Mail />}>
+          <input
+            className={input}
+            type="email"
+            placeholder="Email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            autoComplete="email"
+            required
+          />
+        </IconField>
+        <IconField label="Password" icon={<Lock />}>
+          <PasswordInput
+            placeholder="Password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete="current-password"
+            required
+          />
+        </IconField>
+        {error && (
+          <p role="alert" className="text-sm text-danger">
+            {error}
+          </p>
+        )}
+        <button disabled={loading} className={`${primaryButton} mt-1`}>
+          {loading ? "Logging in..." : "Log in"}
+        </button>
+        <div className="mt-2 flex flex-col items-center gap-3 text-sm">
+          <Link href={`/signup${qs}`} className="py-1 underline underline-offset-4">
+            Create account
+          </Link>
+          <Link href="/forgot-password" className="py-1 text-muted underline underline-offset-4">
+            Forgot password?
+          </Link>
+        </div>
+      </form>
+    </AuthShell>
   );
 }

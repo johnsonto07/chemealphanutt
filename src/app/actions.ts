@@ -118,10 +118,24 @@ export async function createGroup(form: FormData) {
     p_name: str(form, "name"),
     p_starts_on: str(form, "starts_on") || null,
     p_ends_on: str(form, "ends_on") || null,
+    // The database only accepts one of the listed banner ids.
+    p_banner: str(form, "banner") || "campanile",
   });
   if (error) back(str(form, "back") || "/profile/groups", error);
   revalidatePath("/", "layout");
   redirect(str(form, "done") ? safeNext(str(form, "done")) : `/groups/${data}`);
+}
+
+// Owner only: rename the group and/or change its banner. The database checks
+// ownership, so a member posting this form directly gets an error.
+export async function updateGroup(form: FormData) {
+  const gid = str(form, "group_id");
+  const name = form.has("name") ? str(form, "name") : null;
+  const banner = form.has("banner") ? str(form, "banner") : null;
+  const { error } = await rpc("update_group", { p_group: gid, p_name: name, p_banner: banner });
+  if (error) back(str(form, "back") || `/groups/${gid}/edit`, error);
+  revalidatePath("/", "layout");
+  back(`/groups/${gid}`, undefined, banner && name === null ? "Banner saved." : "Group saved.");
 }
 
 export async function joinGroup(form: FormData) {

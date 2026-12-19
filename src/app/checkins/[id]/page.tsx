@@ -70,7 +70,7 @@ export default async function CheckinDetailPage({
           {post.on_campus === true ? "near campus" : post.on_campus === false ? "not near campus" : "not shared"}
         </li>
         {post.status === "rejected" && (
-          <li className="text-red-300">
+          <li className="text-danger">
             Rejected{rejecter ? ` by @${rejecter}` : ""}: {extra?.reject_reason ?? ""}
           </li>
         )}
@@ -126,7 +126,7 @@ export default async function CheckinDetailPage({
           <input name="reason" className={input} placeholder="Reason" maxLength={200} required />
           <SubmitButton
             confirmMessage={`Reject @${post.username}'s check-in? It will count as a miss.`}
-            className="rounded-xl bg-red-500 py-3 font-semibold text-white"
+            className="min-h-12 rounded-xl bg-danger py-3 font-bold text-accent-ink disabled:opacity-50"
             pendingText="Rejecting..."
           >
             Reject

@@ -1,7 +1,9 @@
 import Link from "next/link";
 import Countdown from "@/components/Countdown";
 import PostCard from "@/components/feed/PostCard";
-import { card } from "@/components/ui";
+import { card, pill, primaryButton } from "@/components/ui";
+import { Check } from "@/components/icons";
+import { SCENES } from "@/lib/banners";
 import { requireUser } from "@/lib/auth";
 import { loadFeed } from "@/lib/feed";
 import { loadLectures } from "@/lib/lectures";
@@ -34,14 +36,14 @@ export default async function CheckinPage({
     return (
       <div className="flex flex-col gap-6">
         <div className="text-center">
-          <p className="text-sm text-muted">Happening now</p>
-          <h1 className="text-3xl font-bold">{selected.code}</h1>
+          <span className={`${pill} bg-success/15 text-success`}>Happening now</span>
+          <h1 className="mt-2 text-3xl font-extrabold">{selected.code}</h1>
           <p className="text-muted">
             {formatTime(selected.starts_at)}–{formatTime(selected.ends_at)}
           </p>
           <p className="mt-3 text-sm text-muted">
             Check-in closes in{" "}
-            <Countdown to={checkinClosesAt(selected).toISOString()} className="font-semibold text-foreground" />
+            <Countdown to={checkinClosesAt(selected).toISOString()} className="font-bold text-accent" />
           </p>
         </div>
         {live.length > 1 && (
@@ -50,7 +52,7 @@ export default async function CheckinPage({
               <Link
                 key={l.id}
                 href={`/checkin?lecture=${l.id}`}
-                className={`rounded-full border px-3 py-1 text-sm ${l.id === selected.id ? "border-foreground" : "border-line text-muted"}`}
+                className={`flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold ${l.id === selected.id ? "border-accent bg-accent/10 text-accent" : "border-line text-muted"}`}
               >
                 {l.code}
               </Link>
@@ -75,21 +77,19 @@ export default async function CheckinPage({
     return (
       <div className="flex flex-col gap-6">
         <div className="flex flex-col items-center gap-2 text-center">
-          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-green-500 text-black" aria-hidden>
-            <svg viewBox="0 0 24 24" className="h-8 w-8" fill="none" stroke="currentColor" strokeWidth={2.5}>
-              <path d="M5 12.5l4.5 4.5L19 7.5" />
-            </svg>
+          <span className="flex h-16 w-16 items-center justify-center rounded-full bg-accent text-accent-ink" aria-hidden>
+            <Check className="h-9 w-9" />
           </span>
           <h1 className="text-2xl font-bold">{posted ? "Posted" : "Checked in"}</h1>
           <p className="text-muted">{recent.code}</p>
         </div>
         <div className="grid grid-cols-2 gap-3 text-center">
           <div className={card}>
-            <p className="text-3xl font-bold">{week.pct === null ? "–" : `${week.pct}%`}</p>
+            <p className="text-3xl font-extrabold text-accent">{week.pct === null ? "–" : `${week.pct}%`}</p>
             <p className="text-xs text-muted">this week</p>
           </div>
           <div className={card}>
-            <p className="text-3xl font-bold">{stats?.streak ?? 0}</p>
+            <p className="text-3xl font-extrabold text-accent">{stats?.streak ?? 0}</p>
             <p className="text-xs text-muted">lecture streak</p>
           </div>
         </div>
@@ -100,25 +100,38 @@ export default async function CheckinPage({
 
   // State 3: nothing live. Show the next lecture.
   const next = lectures.find((l) => lectureStatus(l, l.checkin, now) === "upcoming");
+  const scene = (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={SCENES.checkin}
+      alt=""
+      width={768}
+      height={512}
+      decoding="async"
+      className="my-3 aspect-[3/2] w-full rounded-2xl object-cover"
+    />
+  );
   return (
-    <div className="flex flex-col items-center gap-3 pt-10 text-center">
+    <div className="flex flex-col items-center gap-2 pt-8 text-center">
       {next ? (
         <>
           <p className="text-sm text-muted">Next lecture</p>
-          <h1 className="text-3xl font-bold">{next.code}</h1>
+          <h1 className="text-3xl font-extrabold">{next.code}</h1>
           <p className="text-muted">
             {formatDate(next.starts_at)}, {formatTime(next.starts_at)}
           </p>
-          <Countdown to={next.starts_at} className="mt-4 text-5xl font-bold" />
-          <p className="mt-2 max-w-xs text-sm text-muted">
+          <Countdown to={next.starts_at} className="mt-3 text-5xl font-extrabold text-accent tabular-nums" />
+          {scene}
+          <p className="max-w-xs text-sm text-muted">
             You can check in from the start of the lecture until 10 minutes after it ends.
           </p>
         </>
       ) : (
         <>
           <h1 className="text-2xl font-bold">No lectures coming up</h1>
+          {scene}
           <p className="text-muted">Add your classes to start checking in.</p>
-          <Link href="/profile/classes" className="mt-2 rounded-xl border border-line px-4 py-2">
+          <Link href="/profile/classes" className={`${primaryButton} mt-3 max-w-72`}>
             My classes
           </Link>
         </>

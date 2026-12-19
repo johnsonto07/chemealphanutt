@@ -16,9 +16,9 @@ export default function Feed({
   moreHref: string;
   empty: React.ReactNode;
 }) {
-  if (!posts.length) return <p className="text-sm text-muted">{empty}</p>;
+  if (!posts.length) return <div className="rounded-2xl border border-line bg-card p-4 text-sm text-muted">{empty}</div>;
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-4">
       {posts.map((p) => (
         <PostCard key={p.id} post={p} viewerId={viewerId} />
       ))}
@@ -26,7 +26,7 @@ export default function Feed({
         <Link
           href={moreHref}
           scroll={false}
-          className="rounded-xl border border-line py-3 text-center text-sm"
+          className="flex min-h-11 items-center justify-center rounded-xl border border-line bg-card text-sm font-medium"
         >
           Load more
         </Link>

@@ -7,6 +7,9 @@ import { safeNext } from "@/lib/next";
 import PasswordInput from "@/components/PasswordInput";
 import { createClient } from "@/lib/supabase/client";
 import { USERNAME_PATTERN, USERNAME_RULES } from "@/lib/username";
+import AuthShell from "@/components/AuthShell";
+import IconField from "@/components/IconField";
+import { AtSign, Lock, Mail } from "@/components/icons";
 import { input, primaryButton } from "@/components/ui";
 
 export default function SignupPage() {
@@ -63,56 +66,57 @@ export default function SignupPage() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-4 pt-16">
-      <div className="mb-2 flex flex-col items-center gap-1 text-center">
-        <h1 className="text-3xl font-bold tracking-tight">presence</h1>
-        <p className="text-muted">Create your account</p>
-      </div>
-      <label className="flex flex-col gap-1">
-        <span className="text-sm text-muted">Username</span>
-        <input
-          className={input}
-          value={username}
-          onChange={(e) => setUsername(e.target.value)}
-          autoCapitalize="none"
-          autoCorrect="off"
-          autoComplete="username"
-          required
-        />
-        <span className="text-xs text-muted">{USERNAME_RULES}</span>
-      </label>
-      <label className="flex flex-col gap-1">
-        <span className="text-sm text-muted">Email</span>
-        <input
-          className={input}
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          autoComplete="email"
-          required
-        />
-      </label>
-      <label className="flex flex-col gap-1">
-        <span className="text-sm text-muted">Password</span>
-        <PasswordInput
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          autoComplete="new-password"
-          minLength={8}
-          required
-        />
-      </label>
-      <button disabled={loading} className={primaryButton}>
-        {loading ? "Creating account..." : "Sign up"}
-      </button>
-      {error && <p className="text-sm text-red-300">{error}</p>}
-      {notice && <p className="text-sm">{notice}</p>}
-      <p className="text-center text-sm">
-        Already have an account?{" "}
-        <Link href={`/login${qs}`} className="underline">
-          Log in
-        </Link>
-      </p>
-    </form>
+    <AuthShell title="Create your account">
+      <form onSubmit={onSubmit} className="flex flex-col gap-4">
+        <IconField label="Username" icon={<AtSign />} hint={USERNAME_RULES}>
+          <input
+            className={input}
+            placeholder="Username"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            autoCapitalize="none"
+            autoCorrect="off"
+            autoComplete="username"
+            required
+          />
+        </IconField>
+        <IconField label="Email" icon={<Mail />}>
+          <input
+            className={input}
+            type="email"
+            placeholder="Email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            autoComplete="email"
+            required
+          />
+        </IconField>
+        <IconField label="Password" icon={<Lock />} hint="At least 8 characters.">
+          <PasswordInput
+            placeholder="Password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete="new-password"
+            minLength={8}
+            required
+          />
+        </IconField>
+        {error && (
+          <p role="alert" className="text-sm text-danger">
+            {error}
+          </p>
+        )}
+        {notice && <p className="text-sm text-success">{notice}</p>}
+        <button disabled={loading} className={`${primaryButton} mt-1`}>
+          {loading ? "Creating account..." : "Sign up"}
+        </button>
+        <p className="mt-2 text-center text-sm text-muted">
+          Already have an account?{" "}
+          <Link href={`/login${qs}`} className="text-foreground underline underline-offset-4">
+            Log in
+          </Link>
+        </p>
+      </form>
+    </AuthShell>
   );
 }
