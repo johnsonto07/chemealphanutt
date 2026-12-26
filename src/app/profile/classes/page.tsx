@@ -6,7 +6,8 @@ import SubmitButton from "@/components/SubmitButton";
 import { addClass, removeClass } from "@/app/actions";
 import { requireUser } from "@/lib/auth";
 import { type ClassRow, schedule, shortDate } from "@/lib/classes";
-import { laDateKey } from "@/lib/time";
+import { classDateDefaults } from "@/lib/classDefaults";
+import { Calendar, ChevronRight } from "@/components/icons";
 import { card, secondaryButton } from "@/components/ui";
 
 export default async function MyClassesPage({
@@ -24,6 +25,7 @@ export default async function MyClassesPage({
     .is("removed_at", null)
     .order("code");
   const classes = (data ?? []) as ClassRow[];
+  const dates = await classDateDefaults(supabase, profile.id);
 
   return (
     <div className="flex flex-col gap-6">
@@ -65,9 +67,25 @@ export default async function MyClassesPage({
         </ul>
       )}
 
+      <Link
+        href="/profile/classes/import"
+        className="flex min-h-16 items-center gap-3 rounded-2xl border border-accent/50 bg-accent/10 px-4"
+      >
+        <Calendar className="h-6 w-6 text-accent" />
+        <span className="flex-1">
+          <span className="block font-bold">Import your schedule</span>
+          <span className="block text-sm text-muted">From a screenshot or a calendar file</span>
+        </span>
+        <ChevronRight className="h-5 w-5 text-muted" />
+      </Link>
+
       <section className={`${card} flex flex-col gap-4`}>
         <h2 className="text-xl font-bold">Add a class</h2>
-        <ClassForm action={addClass} values={{ first_day: laDateKey(new Date()) }} submitLabel="Add class" />
+        <ClassForm
+          action={addClass}
+          values={{ first_day: dates.firstDay, last_day: dates.lastDay }}
+          submitLabel="Add class"
+        />
       </section>
     </div>
   );

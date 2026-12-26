@@ -1,6 +1,7 @@
 import { WEEKDAYS } from "@/lib/status";
 import { input, label, primaryButton } from "@/components/ui";
 import SubmitButton from "@/components/SubmitButton";
+import QuickFill from "@/components/QuickFill";
 
 export type ClassValues = {
   id?: string;
@@ -30,6 +31,7 @@ export default function ClassForm({
     <form action={action} className="flex flex-col gap-4">
       {values.id && <input type="hidden" name="class_id" value={values.id} />}
       {back && <input type="hidden" name="back" value={back} />}
+      {!editing && <QuickFill />}
       <label className="flex flex-col gap-1.5">
         <span className={label}>Name</span>
         <input name="code" className={input} placeholder="e.g. CHEM 12A" maxLength={30} defaultValue={values.code} required />

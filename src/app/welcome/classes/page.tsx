@@ -5,7 +5,8 @@ import { addClass } from "@/app/actions";
 import { requireUser } from "@/lib/auth";
 import { schedule, type ClassRow } from "@/lib/classes";
 import { safeNext } from "@/lib/next";
-import { laDateKey } from "@/lib/time";
+import { classDateDefaults } from "@/lib/classDefaults";
+import { Calendar, ChevronRight } from "@/components/icons";
 import { card, primaryButton, secondaryButton } from "@/components/ui";
 
 // Sign-up step 1 of 2: add classes.
@@ -28,6 +29,7 @@ export default async function WelcomeClassesPage({
     .is("removed_at", null)
     .order("code");
   const classes = (data ?? []) as ClassRow[];
+  const dates = await classDateDefaults(supabase, profile.id);
 
   return (
     <div className="flex flex-col gap-6">
@@ -49,9 +51,21 @@ export default async function WelcomeClassesPage({
         </ul>
       )}
 
+      <Link
+        href={`/profile/classes/import?done=${encodeURIComponent(here)}`}
+        className="flex min-h-16 items-center gap-3 rounded-2xl border border-accent/50 bg-accent/10 px-4"
+      >
+        <Calendar className="h-6 w-6 text-accent" />
+        <span className="flex-1">
+          <span className="block font-bold">Import your schedule</span>
+          <span className="block text-sm text-muted">From a screenshot or a calendar file</span>
+        </span>
+        <ChevronRight className="h-5 w-5 text-muted" />
+      </Link>
+
       <section className={`${card} flex flex-col gap-3`}>
         <h2 className="text-xl font-bold">{classes.length ? "Add another class" : "Add a class"}</h2>
-        <ClassForm action={addClass} values={{ first_day: laDateKey(new Date()) }} back={here} submitLabel="Add class" />
+        <ClassForm action={addClass} values={{ first_day: dates.firstDay, last_day: dates.lastDay }} back={here} submitLabel="Add class" />
       </section>
 
       <Link href={continueTo} className={classes.length ? primaryButton : `${secondaryButton} min-h-12 w-full text-base`}>

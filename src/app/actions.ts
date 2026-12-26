@@ -46,6 +46,46 @@ export async function addClass(form: FormData) {
   back(str(form, "back") || "/profile/classes", error, error ? undefined : "Class added.");
 }
 
+// Adds the classes ticked on the import page. Each goes through add_class,
+// which checks every field, so this trusts nothing from the browser.
+export async function importClasses(form: FormData) {
+  const where = str(form, "back") || "/profile/classes/import";
+  let rows: unknown;
+  try {
+    rows = JSON.parse(str(form, "classes"));
+  } catch {
+    back(where, "Something went wrong. Try again.");
+  }
+  if (!Array.isArray(rows) || rows.length === 0) back(where, "Tick at least one class to add.");
+  if (rows.length > 15) back(where, "Add at most 15 classes at a time.");
+
+  const first = str(form, "first_day") || null;
+  const last = str(form, "last_day") || null;
+  let added = 0;
+  const failed: string[] = [];
+  for (const r of rows as Record<string, unknown>[]) {
+    const code = typeof r?.code === "string" ? r.code : "";
+    const days = Array.isArray(r?.weekdays) ? r.weekdays.filter((d): d is number => Number.isInteger(d)) : [];
+    const { error } = await rpc("add_class", {
+      p_code: code,
+      p_weekdays: days,
+      p_start: typeof r?.start === "string" ? r.start : null,
+      p_end: typeof r?.end === "string" ? r.end : null,
+      p_first_day: first,
+      p_last_day: last,
+    });
+    if (error) failed.push(`${code.slice(0, 30) || "A class"}: ${error}`);
+    else added++;
+  }
+  revalidatePath("/", "layout");
+  const ok = added ? `Added ${added} ${added === 1 ? "class" : "classes"}.` : undefined;
+  if (failed.length) {
+    const msg = `${ok ? `${ok} ` : ""}Couldn't add ${failed.join("; ")}`;
+    back(added ? str(form, "done") || "/profile/classes" : where, msg.slice(0, 600));
+  }
+  back(str(form, "done") || "/profile/classes", undefined, ok);
+}
+
 export async function updateClass(form: FormData) {
   const id = str(form, "class_id");
   const { error } = await rpc("update_class", {
